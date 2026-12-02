@@ -101,6 +101,94 @@
             </div>
         </div>
 
+        <!-- 期貨交易紀錄彈窗 -->
+        <div id="tradeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                    <div>
+                        <h3 id="modalTitle" class="text-base font-bold text-white">登記期貨操作</h3>
+                        <p id="modalSubtitle" class="text-xs text-slate-400 mt-0.5">微台期（TMF）每點 NT$ 10</p>
+                    </div>
+                    <button id="btnCloseModal" type="button" aria-label="關閉視窗" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                        ✕
+                    </button>
+                </div>
+
+                <form id="tradeForm" class="p-5 space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="modalTradeDate" class="block text-xs font-medium text-slate-300 mb-1.5">交易日期</label>
+                            <input type="date" id="modalTradeDate" required
+                                class="w-full bg-[#060911] text-white font-mono text-sm px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
+                        </div>
+                        <div>
+                            <label for="modalSide" class="block text-xs font-medium text-slate-300 mb-1.5">操作方向</label>
+                            <select id="modalSide"
+                                class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
+                                <option value="long">買進做多（紅線）</option>
+                                <option value="short">放空做空（綠線）</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="modalEntryGroup" class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label id="modalEntryLabel" for="modalEntryPrice" class="block text-xs font-medium text-slate-300 mb-1.5">買進點位</label>
+                            <input type="number" id="modalEntryPrice" inputmode="decimal" step="0.01"
+                                class="w-full bg-[#060911] text-white font-mono text-base font-bold px-3 py-2 rounded-xl border border-slate-700 focus:border-amber-400 outline-none">
+                        </div>
+                        <div>
+                            <label for="modalContracts" class="block text-xs font-medium text-slate-300 mb-1.5">操作口數</label>
+                            <input type="number" id="modalContracts" inputmode="numeric" min="1" max="100" step="1" value="1" required
+                                class="w-full bg-[#060911] text-white font-mono text-base font-bold px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
+                        </div>
+                    </div>
+
+                    <div id="modalExitGroup" class="hidden space-y-3 pt-1 border-t border-slate-800/80">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label id="modalExitLabel" for="modalExitPrice" class="block text-xs font-medium text-purple-300 mb-1.5">停損／平倉點位</label>
+                                <input type="number" id="modalExitPrice" inputmode="decimal" step="0.01"
+                                    class="w-full bg-[#060911] text-white font-mono text-base font-bold px-3 py-2 rounded-xl border border-purple-500/50 focus:border-purple-400 outline-none">
+                            </div>
+                            <div>
+                                <label for="modalExitReason" class="block text-xs font-medium text-slate-300 mb-1.5">出場方式</label>
+                                <select id="modalExitReason"
+                                    class="w-full bg-[#060911] text-white text-sm px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
+                                    <option value="多單停損（紫線）">多單停損（紫線）</option>
+                                    <option value="空單停損（黃線）">空單停損（黃線）</option>
+                                    <option value="放到收盤平倉">放到收盤平倉</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl bg-[#060911] border border-slate-800 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">預估本筆損益：</span>
+                            <span id="modalPreviewPnl" class="font-mono text-sm font-bold text-slate-200">--</span>
+                        </div>
+                    </div>
+
+                    <div id="modalHintText" class="text-[11px] text-slate-400 leading-relaxed">
+                        登記進場後會先保留在「目前持倉」，遇到停損（按紫線／黃線）或按「放到收盤平倉」再輸入出場點位結算；若要直接補登已平倉單，可勾選下方「直接記錄已完成平倉」。
+                    </div>
+
+                    <label id="modalDirectCloseLabel" class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                        <input type="checkbox" id="modalDirectClose" class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-0">
+                        <span>直接記錄已完成平倉（同時填寫出場/收盤點位）</span>
+                    </label>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+                            取消
+                        </button>
+                        <button id="btnSubmitModal" type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-400 hover:to-blue-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
+                            確認儲存
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- 主內容區 -->
         <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
@@ -304,14 +392,39 @@
 
                     <!-- 核心輸出區塊：四條線價格卡片 + 視覺化比例尺 -->
                     <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 sm:p-6 shadow-2xl shadow-black/30">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-                            <div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="flex flex-wrap items-center gap-3">
                                 <h2 id="resultHeading" class="text-base sm:text-lg font-bold text-white">今日盤中點位</h2>
+
+                                <!-- 期貨微台專屬：交易日期與收盤平倉按鈕 -->
+                                <div id="futuresTradeControls" class="hidden flex flex-wrap items-center gap-2">
+                                    <div class="flex items-center gap-1.5 bg-[#060911] border border-slate-700/80 rounded-xl px-2.5 py-1">
+                                        <label for="inputTradeDate" class="text-[11px] text-indigo-300 font-semibold">交易日期</label>
+                                        <input type="date" id="inputTradeDate"
+                                            class="bg-transparent text-white font-mono text-xs focus:outline-none">
+                                    </div>
+                                    <button id="btnCloseAtMarketEnd" type="button"
+                                        class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500/20 to-blue-500/20 hover:from-indigo-500/30 hover:to-blue-500/30 text-indigo-200 border border-indigo-400/40 text-xs font-bold transition active:scale-95">
+                                        放到收盤平倉
+                                    </button>
+                                </div>
                             </div>
+
                             <span id="statusIndicator" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800/90 text-slate-400 border border-slate-700/80">
                                 <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
                                 <span id="statusText">等待輸入點位</span>
                             </span>
+                        </div>
+
+                        <!-- 期貨微台專屬：目前持倉狀態橫幅 -->
+                        <div id="futuresPositionBanner" class="hidden mb-4 rounded-xl bg-[#060911] border border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-slate-500" id="posDot"></span>
+                                <span id="posSummaryText" class="text-slate-300">目前無持倉｜點擊「紅線」買進做多或「綠線」放空做空，或按「放到收盤平倉」登記結算</span>
+                            </div>
+                            <button id="btnCancelPosition" type="button" class="hidden text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                                取消持倉
+                            </button>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
@@ -320,7 +433,7 @@
                             <div class="md:col-span-8 space-y-3 flex flex-col justify-between">
                                 
                                 <!-- 1. 紅線 -->
-                                <div onclick="copySinglePrice('redLineVal', '紅線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-rose-950/65 to-[#0F1626] border border-rose-500/40 hover:border-rose-400 p-3.5 transition-all active:scale-[0.99]">
+                                <div id="cardRedLine" onclick="handleLineClick('red')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-rose-950/65 to-[#0F1626] border border-rose-500/40 hover:border-rose-400 p-3.5 transition-all active:scale-[0.99]">
                                     <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-rose-500"></div>
                                     <div class="flex items-center justify-between gap-3 pl-2">
                                         <div>
@@ -331,13 +444,13 @@
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="redLineVal" class="font-mono text-2xl font-bold text-rose-400 tracking-tight group-hover:text-rose-300 transition">--</div>
-                                            <div class="text-[10px] text-rose-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintRedLine" class="text-[10px] text-rose-400/70 mt-0.5">點擊複製</div>
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- 2. 黃線 -->
-                                <div onclick="copySinglePrice('yellowLineVal', '黃線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-amber-950/45 to-[#0F1626] border border-amber-500/35 hover:border-amber-400 p-3.5 transition-all active:scale-[0.99]">
+                                <div id="cardYellowLine" onclick="handleLineClick('yellow')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-amber-950/45 to-[#0F1626] border border-amber-500/35 hover:border-amber-400 p-3.5 transition-all active:scale-[0.99]">
                                     <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-400"></div>
                                     <div class="flex items-center justify-between gap-3 pl-2">
                                         <div>
@@ -348,7 +461,7 @@
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="yellowLineVal" class="font-mono text-xl font-bold text-amber-300 tracking-tight group-hover:text-amber-200 transition">--</div>
-                                            <div class="text-[10px] text-amber-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintYellowLine" class="text-[10px] text-amber-400/70 mt-0.5">點擊複製</div>
                                         </div>
                                     </div>
                                 </div>
@@ -364,7 +477,7 @@
                                 </div>
 
                                 <!-- 3. 紫線 -->
-                                <div onclick="copySinglePrice('purpleLineVal', '紫線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-purple-950/55 to-[#0F1626] border border-purple-500/35 hover:border-purple-400 p-3.5 transition-all active:scale-[0.99]">
+                                <div id="cardPurpleLine" onclick="handleLineClick('purple')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-purple-950/55 to-[#0F1626] border border-purple-500/35 hover:border-purple-400 p-3.5 transition-all active:scale-[0.99]">
                                     <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-purple-500"></div>
                                     <div class="flex items-center justify-between gap-3 pl-2">
                                         <div>
@@ -375,13 +488,13 @@
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="purpleLineVal" class="font-mono text-xl font-bold text-purple-300 tracking-tight group-hover:text-purple-200 transition">--</div>
-                                            <div class="text-[10px] text-purple-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintPurpleLine" class="text-[10px] text-purple-400/70 mt-0.5">點擊複製</div>
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- 4. 綠線 -->
-                                <div onclick="copySinglePrice('greenLineVal', '綠線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-emerald-950/65 to-[#0F1626] border border-emerald-500/40 hover:border-emerald-400 p-3.5 transition-all active:scale-[0.99]">
+                                <div id="cardGreenLine" onclick="handleLineClick('green')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-emerald-950/65 to-[#0F1626] border border-emerald-500/40 hover:border-emerald-400 p-3.5 transition-all active:scale-[0.99]">
                                     <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500"></div>
                                     <div class="flex items-center justify-between gap-3 pl-2">
                                         <div>
@@ -392,7 +505,7 @@
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="greenLineVal" class="font-mono text-2xl font-bold text-emerald-400 tracking-tight group-hover:text-emerald-300 transition">--</div>
-                                            <div class="text-[10px] text-emerald-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintGreenLine" class="text-[10px] text-emerald-400/70 mt-0.5">點擊複製</div>
                                         </div>
                                     </div>
                                 </div>
@@ -517,6 +630,82 @@
                     </section>
                 </div>
 
+                <!-- 區塊 D：期貨微台操作紀錄與整月戰績（期貨微台模式顯示於下方） -->
+                <div id="futuresJournalSection" class="hidden order-4 lg:col-span-12">
+                    <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 sm:p-6 shadow-2xl shadow-black/30 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>
+                                    期貨微台操作紀錄與整月戰績
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-0.5">點擊紅線／綠線登記進場，點擊紫線／黃線或「放到收盤平倉」輸入點位結算，紀錄自動保存於本機瀏覽器。</p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label for="monthFilterSelect" class="text-xs text-slate-400">戰績月份：</label>
+                                <select id="monthFilterSelect" class="bg-[#060911] text-white font-mono text-xs px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
+                                    <option value="ALL">全部月份</option>
+                                </select>
+                                <button id="btnOpenManualModal" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-indigo-400/30 text-xs font-semibold transition active:scale-95">
+                                    + 手動補登紀錄
+                                </button>
+                                <button id="btnClearMonthTrades" type="button" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-semibold transition active:scale-95">
+                                    清除所選紀錄
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 整月戰績統計卡片列 -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
+                                <div class="text-[11px] text-slate-400 mb-1">本月累計損益</div>
+                                <div id="statMonthPnl" class="font-mono text-lg sm:text-xl font-bold text-slate-200">NT$ 0</div>
+                                <div id="statMonthPts" class="text-[10px] text-slate-500 mt-0.5">累計 0 點</div>
+                            </div>
+                            <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
+                                <div class="text-[11px] text-slate-400 mb-1">已完成筆數</div>
+                                <div id="statMonthCount" class="font-mono text-lg sm:text-xl font-bold text-white">0 筆</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">已平倉結算</div>
+                            </div>
+                            <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
+                                <div class="text-[11px] text-slate-400 mb-1">勝率</div>
+                                <div id="statMonthWinRate" class="font-mono text-lg sm:text-xl font-bold text-amber-300">0.0%</div>
+                                <div id="statMonthRecord" class="text-[10px] text-slate-500 mt-0.5">0 勝 0 負 0 平</div>
+                            </div>
+                            <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
+                                <div class="text-[11px] text-slate-400 mb-1">收盤平倉／停損</div>
+                                <div id="statCloseBreakdown" class="font-mono text-sm sm:text-base font-bold text-indigo-300 pt-1">收盤 0｜停損 0</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">出場方式統計</div>
+                            </div>
+                        </div>
+
+                        <!-- 交易紀錄明細表 -->
+                        <div class="overflow-x-auto rounded-xl border border-slate-800/90 bg-[#060911]">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 bg-slate-900/60">
+                                        <th class="py-3 px-3.5 font-semibold">日期</th>
+                                        <th class="py-3 px-3.5 font-semibold">時段</th>
+                                        <th class="py-3 px-3.5 font-semibold">方向</th>
+                                        <th class="py-3 px-3.5 font-semibold text-right">進場</th>
+                                        <th class="py-3 px-3.5 font-semibold text-right">出場</th>
+                                        <th class="py-3 px-3.5 font-semibold text-center">口數</th>
+                                        <th class="py-3 px-3.5 font-semibold">出場原因</th>
+                                        <th class="py-3 px-3.5 font-semibold text-right">損益 (點 / 台幣)</th>
+                                        <th class="py-3 px-3.5 font-semibold text-center">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tradeHistoryBody" class="divide-y divide-slate-800/70">
+                                    <tr>
+                                        <td colspan="9" class="py-8 text-center text-slate-500">尚無期貨微台操作紀錄</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
             </div>
         </main>
     </div>
@@ -525,13 +714,15 @@
         /**
          * 加權指當沖計算（00631L 現股當沖 ＋ 期貨微台策略 TMF）
          * DESIGNED BY VIVIAN
-         * 各模式與日夜盤各自獨立保存點位與係數
+         * 各模式與日夜盤各自獨立保存點位與係數；期貨微台支援交易日期、紅綠線進場、紫黃線停損／收盤平倉彈窗與整月戰績紀錄
          */
 
-        let activePage = 'stock'; // 'stock' (00631L 現股當沖) 或 'futures' (期貨微台策略)
-        let activeSession = 'day'; // 'day' (日盤 08:45-13:45) 或 'night' (夜盤 15:00-05:00)
+        const STORAGE_TRADES_KEY = 'vivian_tmf_trades_v1';
+        const STORAGE_OPEN_POS_KEY = 'vivian_tmf_open_pos_v1';
 
-        // 各模式獨立狀態庫（不互相共用、不覆蓋）
+        let activePage = 'stock'; // 'stock' 或 'futures'
+        let activeSession = 'day'; // 'day' 或 'night'
+
         const modeStates = {
             stock: {
                 prevHigh: '',
@@ -564,6 +755,48 @@
                 contracts: '1'
             }
         };
+
+        let futuresTrades = [];
+        let openPosition = null; // { id, date, session, side: 'long'|'short', entryPrice, contracts }
+        let modalMode = 'entry'; // 'entry' | 'exit' | 'manual'
+
+        function getTodayStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function loadSavedTrades() {
+            try {
+                const raw = localStorage.getItem(STORAGE_TRADES_KEY);
+                futuresTrades = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(futuresTrades)) futuresTrades = [];
+            } catch (e) {
+                futuresTrades = [];
+            }
+
+            try {
+                const rawPos = localStorage.getItem(STORAGE_OPEN_POS_KEY);
+                openPosition = rawPos ? JSON.parse(rawPos) : null;
+            } catch (e) {
+                openPosition = null;
+            }
+        }
+
+        function saveTradesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_TRADES_KEY, JSON.stringify(futuresTrades));
+                if (openPosition) {
+                    localStorage.setItem(STORAGE_OPEN_POS_KEY, JSON.stringify(openPosition));
+                } else {
+                    localStorage.removeItem(STORAGE_OPEN_POS_KEY);
+                }
+            } catch (e) {
+                // 忽略儲存限制錯誤
+            }
+        }
 
         function getCurrentStateKey() {
             return activePage === 'stock' ? 'stock' : `futures_${activeSession}`;
@@ -599,7 +832,6 @@
         }
 
         const els = {
-            // 頁面與時段切換按鈕
             btnPage00631L: document.getElementById('btnPage00631L'),
             btnPageFutures: document.getElementById('btnPageFutures'),
             futuresSessionBar: document.getElementById('futuresSessionBar'),
@@ -607,7 +839,6 @@
             btnSessionNight: document.getElementById('btnSessionNight'),
             futuresSessionNote: document.getElementById('futuresSessionNote'),
 
-            // 標題與標籤
             mainTitle: document.getElementById('mainTitle'),
             subTitleDesc: document.getElementById('subTitleDesc'),
             section1Title: document.getElementById('section1Title'),
@@ -618,7 +849,6 @@
             resultHeading: document.getElementById('resultHeading'),
             centerAxisLabel: document.getElementById('centerAxisLabel'),
 
-            // 輸入欄位
             inputPrevHigh: document.getElementById('inputPrevHigh'),
             inputPrevLow: document.getElementById('inputPrevLow'),
             inputOpen: document.getElementById('inputOpen'),
@@ -628,7 +858,19 @@
             btnIncContracts: document.getElementById('btnIncContracts'),
             per100PtsNtd: document.getElementById('per100PtsNtd'),
 
-            // 係數與預設按鈕
+            futuresTradeControls: document.getElementById('futuresTradeControls'),
+            inputTradeDate: document.getElementById('inputTradeDate'),
+            btnCloseAtMarketEnd: document.getElementById('btnCloseAtMarketEnd'),
+            futuresPositionBanner: document.getElementById('futuresPositionBanner'),
+            posDot: document.getElementById('posDot'),
+            posSummaryText: document.getElementById('posSummaryText'),
+            btnCancelPosition: document.getElementById('btnCancelPosition'),
+
+            hintRedLine: document.getElementById('hintRedLine'),
+            hintYellowLine: document.getElementById('hintYellowLine'),
+            hintPurpleLine: document.getElementById('hintPurpleLine'),
+            hintGreenLine: document.getElementById('hintGreenLine'),
+
             presetButtons00631L: document.getElementById('presetButtons00631L'),
             presetButtonsFutures: document.getElementById('presetButtonsFutures'),
             inputK1: document.getElementById('inputK1'),
@@ -638,12 +880,45 @@
             k1MidHint: document.getElementById('k1MidHint'),
             k2MidHint: document.getElementById('k2MidHint'),
 
-            // 紀律清單
             disciplineTitle: document.getElementById('disciplineTitle'),
             disciplineList00631L: document.getElementById('disciplineList00631L'),
             disciplineListFutures: document.getElementById('disciplineListFutures'),
 
-            // 摘要卡片
+            futuresJournalSection: document.getElementById('futuresJournalSection'),
+            monthFilterSelect: document.getElementById('monthFilterSelect'),
+            btnOpenManualModal: document.getElementById('btnOpenManualModal'),
+            btnClearMonthTrades: document.getElementById('btnClearMonthTrades'),
+            statMonthPnl: document.getElementById('statMonthPnl'),
+            statMonthPts: document.getElementById('statMonthPts'),
+            statMonthCount: document.getElementById('statMonthCount'),
+            statMonthWinRate: document.getElementById('statMonthWinRate'),
+            statMonthRecord: document.getElementById('statMonthRecord'),
+            statCloseBreakdown: document.getElementById('statCloseBreakdown'),
+            tradeHistoryBody: document.getElementById('tradeHistoryBody'),
+
+            // 彈窗元素
+            tradeModal: document.getElementById('tradeModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalSubtitle: document.getElementById('modalSubtitle'),
+            btnCloseModal: document.getElementById('btnCloseModal'),
+            btnCancelModal: document.getElementById('btnCancelModal'),
+            tradeForm: document.getElementById('tradeForm'),
+            modalTradeDate: document.getElementById('modalTradeDate'),
+            modalSide: document.getElementById('modalSide'),
+            modalEntryGroup: document.getElementById('modalEntryGroup'),
+            modalEntryLabel: document.getElementById('modalEntryLabel'),
+            modalEntryPrice: document.getElementById('modalEntryPrice'),
+            modalContracts: document.getElementById('modalContracts'),
+            modalExitGroup: document.getElementById('modalExitGroup'),
+            modalExitLabel: document.getElementById('modalExitLabel'),
+            modalExitPrice: document.getElementById('modalExitPrice'),
+            modalExitReason: document.getElementById('modalExitReason'),
+            modalPreviewPnl: document.getElementById('modalPreviewPnl'),
+            modalHintText: document.getElementById('modalHintText'),
+            modalDirectCloseLabel: document.getElementById('modalDirectCloseLabel'),
+            modalDirectClose: document.getElementById('modalDirectClose'),
+            btnSubmitModal: document.getElementById('btnSubmitModal'),
+
             card1Label: document.getElementById('card1Label'),
             card1Sub: document.getElementById('card1Sub'),
             card2Sub: document.getElementById('card2Sub'),
@@ -656,12 +931,10 @@
             summaryBreakoutDist: document.getElementById('summaryBreakoutDist'),
             summaryStopDist: document.getElementById('summaryStopDist'),
 
-            // 狀態指示燈
             statusIndicator: document.getElementById('statusIndicator'),
             statusDot: document.getElementById('statusDot'),
             statusText: document.getElementById('statusText'),
 
-            // 四條線卡片徽章與說明
             badgeRedLine: document.getElementById('badgeRedLine'),
             descRedLine: document.getElementById('descRedLine'),
             badgeYellowLine: document.getElementById('badgeYellowLine'),
@@ -671,7 +944,6 @@
             badgeGreenLine: document.getElementById('badgeGreenLine'),
             descGreenLine: document.getElementById('descGreenLine'),
 
-            // 四條線點位
             redLineVal: document.getElementById('redLineVal'),
             yellowLineVal: document.getElementById('yellowLineVal'),
             centerOpenVal: document.getElementById('centerOpenVal'),
@@ -679,7 +951,6 @@
             greenLineVal: document.getElementById('greenLineVal'),
             riskRewardRatio: document.getElementById('riskRewardRatio'),
 
-            // SVG 元素
             svgBullLabel: document.getElementById('svgBullLabel'),
             svgBearLabel: document.getElementById('svgBearLabel'),
             svgGroupYellow: document.getElementById('svgGroupYellow'),
@@ -690,14 +961,12 @@
             svgTextPurple: document.getElementById('svgTextPurple'),
             svgTextGreen: document.getElementById('svgTextGreen'),
 
-            // 按鈕與提示
             btnClearAll: document.getElementById('btnClearAll'),
             btnCopyAll: document.getElementById('btnCopyAll'),
             toast: document.getElementById('toast'),
             toastMessage: document.getElementById('toastMessage')
         };
 
-        // 格式化數字 (千分位 + 兩位小數)
         function formatNumber(num, decimals = 2) {
             if (isNaN(num) || num === null) return '--';
             return num.toLocaleString('en-US', {
@@ -706,7 +975,40 @@
             });
         }
 
-        // 更新現貨 / 期貨介面文案與顯示
+        function parseCleanPrice(text) {
+            if (!text || text === '--') return '';
+            const n = parseFloat(text.replace(/,/g, ''));
+            return isNaN(n) ? '' : String(n);
+        }
+
+        function calcFuturesPnl(side, entryPrice, exitPrice, contracts) {
+            const pts = side === 'long' ? (exitPrice - entryPrice) : (entryPrice - exitPrice);
+            const ntd = Math.round(pts * 10 * contracts);
+            return { pts, ntd };
+        }
+
+        function formatNtdWithSign(ntd) {
+            if (ntd > 0) return `+NT$ ${ntd.toLocaleString('en-US')}`;
+            if (ntd < 0) return `-NT$ ${Math.abs(ntd).toLocaleString('en-US')}`;
+            return 'NT$ 0';
+        }
+
+        function renderPositionBanner() {
+            if (activePage !== 'futures') return;
+
+            if (openPosition) {
+                const sideText = openPosition.side === 'long' ? '買進做多' : '放空做空';
+                const badgeColor = openPosition.side === 'long' ? 'bg-rose-400 animate-pulse' : 'bg-emerald-400 animate-pulse';
+                els.posDot.className = `w-2 h-2 rounded-full ${badgeColor}`;
+                els.posSummaryText.innerHTML = `持倉中（${openPosition.date}｜${openPosition.session === 'day' ? '日盤' : '夜盤'}）：<strong class="text-white">${sideText} ${openPosition.contracts} 口 @ ${openPosition.entryPrice.toLocaleString('en-US')}</strong>`;
+                els.btnCancelPosition.classList.remove('hidden');
+            } else {
+                els.posDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                els.posSummaryText.textContent = '目前無持倉｜點紅線買進做多或綠線放空做空，點紫線／黃線停損或按「放到收盤平倉」結算';
+                els.btnCancelPosition.classList.add('hidden');
+            }
+        }
+
         function applyPageUI(page) {
             if (page === 'stock') {
                 els.btnPage00631L.setAttribute('aria-selected', 'true');
@@ -729,8 +1031,17 @@
 
                 els.futuresSessionBar.classList.add('hidden');
                 els.futuresContractsBox.classList.add('hidden');
+                els.futuresTradeControls.classList.add('hidden');
+                els.futuresPositionBanner.classList.add('hidden');
+                els.futuresJournalSection.classList.add('hidden');
+
                 els.presetButtons00631L.classList.remove('hidden');
                 els.presetButtonsFutures.classList.add('hidden');
+
+                els.hintRedLine.textContent = '點擊複製';
+                els.hintYellowLine.textContent = '點擊複製';
+                els.hintPurpleLine.textContent = '點擊複製';
+                els.hintGreenLine.textContent = '點擊複製';
 
                 els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>當沖雙向紀律檢核';
                 els.disciplineList00631L.classList.remove('hidden');
@@ -761,7 +1072,7 @@
                 els.btnPage00631L.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95';
 
                 els.mainTitle.textContent = '期貨微台計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>（雙向突破日夜盤）';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>（雙向突破日夜盤＋操作戰績）';
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>1. 微台基準點位與口數';
 
                 els.inputPrevHigh.placeholder = '例如：42541';
@@ -769,21 +1080,34 @@
 
                 els.futuresSessionBar.classList.remove('hidden');
                 els.futuresContractsBox.classList.remove('hidden');
+                els.futuresTradeControls.classList.remove('hidden');
+                els.futuresPositionBanner.classList.remove('hidden');
+                els.futuresJournalSection.classList.remove('hidden');
+
+                if (!els.inputTradeDate.value) {
+                    els.inputTradeDate.value = getTodayStr();
+                }
+
                 els.presetButtons00631L.classList.add('hidden');
                 els.presetButtonsFutures.classList.remove('hidden');
+
+                els.hintRedLine.textContent = '點擊登記買進';
+                els.hintYellowLine.textContent = '點擊空單停損';
+                els.hintPurpleLine.textContent = '點擊多單停損';
+                els.hintGreenLine.textContent = '點擊登記放空';
 
                 els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>微台期日夜盤風控紀律';
                 els.disciplineList00631L.classList.add('hidden');
                 els.disciplineListFutures.classList.remove('hidden');
 
                 els.badgeRedLine.textContent = '紅線｜買進做多';
-                els.descRedLine.textContent = '價格由下往上突破此點位 → 買進做多微台';
+                els.descRedLine.textContent = '點擊跳窗填寫買進點位 → 建立多單持倉';
                 els.badgeYellowLine.textContent = '黃線｜空單停損';
-                els.descYellowLine.textContent = '持有空單時，價格反彈漲破此點位 → 空單停損';
+                els.descYellowLine.textContent = '點擊跳窗填寫空單停損點位 → 自動算損益';
                 els.badgePurpleLine.textContent = '紫線｜多單停損';
-                els.descPurpleLine.textContent = '持有多單時，價格回跌跌破此點位 → 多單停損';
+                els.descPurpleLine.textContent = '點擊跳窗填寫多單停損點位 → 自動算損益';
                 els.badgeGreenLine.textContent = '綠線｜放空做空';
-                els.descGreenLine.textContent = '價格由上往下跌破此點位 → 放空做空微台';
+                els.descGreenLine.textContent = '點擊跳窗填寫放空點位 → 建立空單持倉';
 
                 els.svgBullLabel.textContent = '▲ 買進做多微台';
                 els.svgBearLabel.textContent = '▼ 放空做空微台';
@@ -796,10 +1120,11 @@
                 els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">震幅超過 1,500 點！</span>屬於高波動極端盤，請留意單筆停損台幣金額與口數控管。';
 
                 applySessionUI(activeSession);
+                renderPositionBanner();
+                renderJournalAndStats();
             }
         }
 
-        // 更新期貨日盤 / 夜盤介面文案與按鈕樣式（不覆蓋已儲存的點位與係數）
         function applySessionUI(session) {
             els.inputPrevHigh.placeholder = '例如：42541';
             els.inputPrevLow.placeholder = '例如：41004';
@@ -831,7 +1156,6 @@
             }
         }
 
-        // 切換「00631L 現股當沖」或「期貨微台策略」
         function switchStrategyPage(page) {
             if (activePage === page) return;
             saveCurrentState();
@@ -842,7 +1166,6 @@
             showToast(page === 'stock' ? '已切換至：現貨加權 (00631L)' : '已切換至：期貨微台 (TMF)');
         }
 
-        // 切換期貨微台「日盤」或「夜盤」時段
         function applyFuturesSession(session, showNotice = true) {
             if (activePage === 'futures' && activeSession === session) {
                 applySessionUI(session);
@@ -863,7 +1186,321 @@
             }
         }
 
-        // 重置結果區域為空白狀態 '--'
+        // 點擊四條線卡片行為：現貨複製點位；期貨跳出對應買進/做空/停損彈窗
+        window.handleLineClick = function(lineType) {
+            if (activePage !== 'futures') {
+                const map = {
+                    red: ['redLineVal', '紅線'],
+                    yellow: ['yellowLineVal', '黃線'],
+                    purple: ['purpleLineVal', '紫線'],
+                    green: ['greenLineVal', '綠線']
+                };
+                const item = map[lineType];
+                if (item) copySinglePrice(item[0], item[1]);
+                return;
+            }
+
+            if (lineType === 'red') {
+                openTradeModal('entry', {
+                    side: 'long',
+                    entryPrice: parseCleanPrice(els.redLineVal.textContent)
+                });
+            } else if (lineType === 'green') {
+                openTradeModal('entry', {
+                    side: 'short',
+                    entryPrice: parseCleanPrice(els.greenLineVal.textContent)
+                });
+            } else if (lineType === 'purple') {
+                openTradeModal('exit', {
+                    side: openPosition ? openPosition.side : 'long',
+                    exitPrice: parseCleanPrice(els.purpleLineVal.textContent),
+                    reason: '多單停損（紫線）'
+                });
+            } else if (lineType === 'yellow') {
+                openTradeModal('exit', {
+                    side: openPosition ? openPosition.side : 'short',
+                    exitPrice: parseCleanPrice(els.yellowLineVal.textContent),
+                    reason: '空單停損（黃線）'
+                });
+            }
+        };
+
+        function openTradeModal(mode, preset = {}) {
+            modalMode = mode;
+            const currentContracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+            const selectedDate = els.inputTradeDate.value || getTodayStr();
+
+            els.modalTradeDate.value = preset.date || selectedDate;
+            els.modalContracts.value = String(preset.contracts || (openPosition ? openPosition.contracts : currentContracts));
+
+            if (mode === 'entry') {
+                const side = preset.side || 'long';
+                els.modalSide.value = side;
+                els.modalSide.disabled = false;
+                els.modalTitle.textContent = side === 'long' ? '買進做多（紅線進場）' : '放空做空（綠線進場）';
+                els.modalSubtitle.textContent = '建立持倉或直接記錄當筆完整平倉損益';
+                els.modalEntryLabel.textContent = side === 'long' ? '買進點位' : '放空點位';
+                els.modalEntryPrice.value = preset.entryPrice || '';
+                els.modalEntryPrice.disabled = false;
+
+                els.modalDirectCloseLabel.classList.remove('hidden');
+                els.modalDirectClose.checked = false;
+                els.modalExitGroup.classList.add('hidden');
+                els.modalExitPrice.value = '';
+                els.modalExitReason.value = side === 'long' ? '放到收盤平倉' : '放到收盤平倉';
+                els.modalHintText.textContent = '填寫成交點位後會先存為「目前持倉」；若這筆單已經平倉，可勾選下方直接輸入出場點位算損益。';
+                els.btnSubmitModal.textContent = '確認進場';
+            } else if (mode === 'exit') {
+                const side = openPosition ? openPosition.side : (preset.side || 'long');
+                els.modalSide.value = side;
+                els.modalSide.disabled = Boolean(openPosition);
+                els.modalTitle.textContent = preset.reason || '平倉／停損結算';
+                els.modalSubtitle.textContent = openPosition
+                    ? `結算持倉：${side === 'long' ? '做多' : '做空'} ${openPosition.contracts} 口 @ ${openPosition.entryPrice}`
+                    : '請填寫進場與出場點位計算損益';
+
+                els.modalEntryLabel.textContent = side === 'long' ? '原買進點位' : '原放空點位';
+                els.modalEntryPrice.value = openPosition ? String(openPosition.entryPrice) : (preset.entryPrice || '');
+                els.modalEntryPrice.disabled = Boolean(openPosition);
+
+                els.modalDirectCloseLabel.classList.add('hidden');
+                els.modalDirectClose.checked = true;
+                els.modalExitGroup.classList.remove('hidden');
+                els.modalExitLabel.textContent = preset.reason && preset.reason.includes('收盤') ? '收盤平倉點位' : '停損／出場點位';
+                els.modalExitPrice.value = preset.exitPrice || '';
+                els.modalExitReason.value = preset.reason || '放到收盤平倉';
+                els.modalHintText.textContent = '輸入出場或收盤點位後，系統將自動依做多／做空方向與口數計算損益並寫入下方紀錄。';
+                els.btnSubmitModal.textContent = '確認結算並存檔';
+            } else {
+                els.modalSide.value = preset.side || 'long';
+                els.modalSide.disabled = false;
+                els.modalTitle.textContent = '手動補登完成交易';
+                els.modalSubtitle.textContent = '直接輸入日期、方向、進出場點位與口數';
+                els.modalEntryLabel.textContent = '進場點位';
+                els.modalEntryPrice.value = preset.entryPrice || '';
+                els.modalEntryPrice.disabled = false;
+
+                els.modalDirectCloseLabel.classList.add('hidden');
+                els.modalDirectClose.checked = true;
+                els.modalExitGroup.classList.remove('hidden');
+                els.modalExitLabel.textContent = '出場／收盤點位';
+                els.modalExitPrice.value = preset.exitPrice || '';
+                els.modalExitReason.value = '放到收盤平倉';
+                els.modalHintText.textContent = '補登歷史交易後，系統會自動納入整月戰績統計。';
+                els.btnSubmitModal.textContent = '儲存交易紀錄';
+            }
+
+            updateModalPreviewPnl();
+            els.tradeModal.classList.remove('hidden');
+            setTimeout(() => {
+                if (mode === 'exit' && els.modalEntryPrice.value) {
+                    els.modalExitPrice.focus();
+                } else {
+                    els.modalEntryPrice.focus();
+                }
+            }, 30);
+        }
+
+        function closeTradeModal() {
+            els.tradeModal.classList.add('hidden');
+        }
+
+        function updateModalPreviewPnl() {
+            const side = els.modalSide.value;
+            const entry = parseFloat(els.modalEntryPrice.value);
+            const exit = parseFloat(els.modalExitPrice.value);
+            const contracts = Math.max(1, parseInt(els.modalContracts.value, 10) || 1);
+
+            if (isNaN(entry) || isNaN(exit)) {
+                els.modalPreviewPnl.textContent = '--';
+                els.modalPreviewPnl.className = 'font-mono text-sm font-bold text-slate-400';
+                return;
+            }
+
+            const { pts, ntd } = calcFuturesPnl(side, entry, exit, contracts);
+            const ptsSign = pts > 0 ? `+${pts.toFixed(1)}` : pts.toFixed(1);
+            els.modalPreviewPnl.textContent = `${formatNtdWithSign(ntd)} (${ptsSign} 點)`;
+
+            if (ntd > 0) {
+                els.modalPreviewPnl.className = 'font-mono text-sm font-bold text-rose-400';
+            } else if (ntd < 0) {
+                els.modalPreviewPnl.className = 'font-mono text-sm font-bold text-emerald-400';
+            } else {
+                els.modalPreviewPnl.className = 'font-mono text-sm font-bold text-slate-200';
+            }
+        }
+
+        function handleTradeFormSubmit(e) {
+            e.preventDefault();
+            const tradeDate = els.modalTradeDate.value || getTodayStr();
+            const side = els.modalSide.value;
+            const entryPrice = parseFloat(els.modalEntryPrice.value);
+            const contracts = Math.max(1, parseInt(els.modalContracts.value, 10) || 1);
+            const isDirectClose = modalMode === 'exit' || modalMode === 'manual' || els.modalDirectClose.checked;
+
+            if (isNaN(entryPrice) || entryPrice <= 0) {
+                showToast('請輸入有效的進場點位');
+                return;
+            }
+
+            if (!isDirectClose) {
+                openPosition = {
+                    id: String(Date.now()),
+                    date: tradeDate,
+                    session: activeSession,
+                    side,
+                    entryPrice,
+                    contracts
+                };
+                saveTradesToStorage();
+                renderPositionBanner();
+                closeTradeModal();
+                showToast(`已登記${side === 'long' ? '買進做多' : '放空做空'} ${contracts} 口 @ ${entryPrice}`);
+                return;
+            }
+
+            const exitPrice = parseFloat(els.modalExitPrice.value);
+            if (isNaN(exitPrice) || exitPrice <= 0) {
+                showToast('請輸入有效的出場或收盤點位');
+                return;
+            }
+
+            const reason = els.modalExitReason.value || '放到收盤平倉';
+            const { pts, ntd } = calcFuturesPnl(side, entryPrice, exitPrice, contracts);
+            const monthKey = tradeDate.slice(0, 7);
+
+            futuresTrades.unshift({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                date: tradeDate,
+                month: monthKey,
+                session: openPosition ? openPosition.session : activeSession,
+                side,
+                entryPrice,
+                exitPrice,
+                contracts,
+                reason,
+                pts,
+                ntd
+            });
+
+            if (modalMode === 'exit' && openPosition) {
+                openPosition = null;
+            }
+
+            saveTradesToStorage();
+            renderPositionBanner();
+            renderJournalAndStats(monthKey);
+            closeTradeModal();
+            showToast(`已記錄交易損益：${formatNtdWithSign(ntd)}`);
+        }
+
+        function renderJournalAndStats(preferredMonth = null) {
+            const monthsSet = new Set(futuresTrades.map(t => t.month).filter(Boolean));
+            const currentMonth = getTodayStr().slice(0, 7);
+            monthsSet.add(currentMonth);
+            const sortedMonths = Array.from(monthsSet).sort().reverse();
+
+            const prevSelected = preferredMonth || els.monthFilterSelect.value || currentMonth;
+            els.monthFilterSelect.innerHTML = `<option value="ALL">全部月份</option>` + sortedMonths.map(m =>
+                `<option value="${m}">${m} 月戰績</option>`
+            ).join('');
+
+            if (prevSelected === 'ALL' || sortedMonths.includes(prevSelected)) {
+                els.monthFilterSelect.value = prevSelected;
+            } else {
+                els.monthFilterSelect.value = currentMonth;
+            }
+
+            const selectedFilter = els.monthFilterSelect.value;
+            const filtered = selectedFilter === 'ALL'
+                ? futuresTrades
+                : futuresTrades.filter(t => t.month === selectedFilter);
+
+            let totalNtd = 0;
+            let totalPts = 0;
+            let winCount = 0;
+            let lossCount = 0;
+            let flatCount = 0;
+            let closeCount = 0;
+            let stopCount = 0;
+
+            filtered.forEach(item => {
+                totalNtd += Number(item.ntd || 0);
+                totalPts += Number(item.pts || 0);
+                if (item.ntd > 0) winCount += 1;
+                else if (item.ntd < 0) lossCount += 1;
+                else flatCount += 1;
+
+                if (String(item.reason || '').includes('收盤')) {
+                    closeCount += 1;
+                } else {
+                    stopCount += 1;
+                }
+            });
+
+            const count = filtered.length;
+            const winRate = count > 0 ? ((winCount / count) * 100).toFixed(1) : '0.0';
+
+            els.statMonthPnl.textContent = formatNtdWithSign(totalNtd);
+            els.statMonthPnl.className = totalNtd > 0
+                ? 'font-mono text-lg sm:text-xl font-bold text-rose-400'
+                : totalNtd < 0
+                    ? 'font-mono text-lg sm:text-xl font-bold text-emerald-400'
+                    : 'font-mono text-lg sm:text-xl font-bold text-slate-200';
+
+            const ptsSign = totalPts > 0 ? `+${totalPts.toFixed(1)}` : totalPts.toFixed(1);
+            els.statMonthPts.textContent = `累計 ${ptsSign} 點`;
+            els.statMonthCount.textContent = `${count} 筆`;
+            els.statMonthWinRate.textContent = `${winRate}%`;
+            els.statMonthRecord.textContent = `${winCount} 勝 ${lossCount} 負 ${flatCount} 平`;
+            els.statCloseBreakdown.textContent = `收盤 ${closeCount}｜停損 ${stopCount}`;
+
+            if (count === 0) {
+                els.tradeHistoryBody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="py-8 text-center text-slate-500">此區間尚無已完成交易紀錄</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            els.tradeHistoryBody.innerHTML = filtered.map(item => {
+                const sideBadge = item.side === 'long'
+                    ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">買進做多</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">放空做空</span>';
+                const sessionLabel = item.session === 'night' ? '夜盤' : '日盤';
+                const pnlColor = item.ntd > 0 ? 'text-rose-400' : item.ntd < 0 ? 'text-emerald-400' : 'text-slate-300';
+                const itemPtsSign = item.pts > 0 ? `+${Number(item.pts).toFixed(1)}` : Number(item.pts).toFixed(1);
+
+                return `
+                    <tr class="hover:bg-slate-900/50 transition">
+                        <td class="py-3 px-3.5 font-mono text-slate-200 whitespace-nowrap">${item.date}</td>
+                        <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${sessionLabel}</td>
+                        <td class="py-3 px-3.5 whitespace-nowrap">${sideBadge}</td>
+                        <td class="py-3 px-3.5 font-mono text-right text-slate-200">${Number(item.entryPrice).toLocaleString('en-US')}</td>
+                        <td class="py-3 px-3.5 font-mono text-right text-slate-200">${Number(item.exitPrice).toLocaleString('en-US')}</td>
+                        <td class="py-3 px-3.5 font-mono text-center text-slate-300">${item.contracts}</td>
+                        <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${item.reason}</td>
+                        <td class="py-3 px-3.5 font-mono text-right font-bold whitespace-nowrap ${pnlColor}">
+                            ${formatNtdWithSign(Number(item.ntd))} <span class="text-[11px] opacity-80">(${itemPtsSign})</span>
+                        </td>
+                        <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                            <button type="button" onclick="deleteTradeRecord('${item.id}')" class="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] transition">
+                                刪除
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.deleteTradeRecord = function(id) {
+            futuresTrades = futuresTrades.filter(t => t.id !== id);
+            saveTradesToStorage();
+            renderJournalAndStats();
+            showToast('已刪除該筆紀錄');
+        };
+
         function resetResultDisplays() {
             els.summaryEffectiveRange.textContent = '--';
             els.summaryBreakoutDist.textContent = '--';
@@ -886,7 +1523,6 @@
             els.statusText.textContent = '等待輸入點位';
         }
 
-        // 核心計算與 UI 更新函式
         function calculateAndRender() {
             saveCurrentState();
 
@@ -1071,6 +1707,62 @@
                 calculateAndRender();
             });
 
+            // 放到收盤平倉按鈕
+            els.btnCloseAtMarketEnd.addEventListener('click', () => {
+                openTradeModal('exit', {
+                    side: openPosition ? openPosition.side : 'long',
+                    reason: '放到收盤平倉'
+                });
+            });
+
+            els.btnCancelPosition.addEventListener('click', () => {
+                openPosition = null;
+                saveTradesToStorage();
+                renderPositionBanner();
+                showToast('已取消目前持倉');
+            });
+
+            els.btnOpenManualModal.addEventListener('click', () => {
+                openTradeModal('manual');
+            });
+
+            els.monthFilterSelect.addEventListener('change', () => {
+                renderJournalAndStats();
+            });
+
+            els.btnClearMonthTrades.addEventListener('click', () => {
+                const sel = els.monthFilterSelect.value;
+                if (sel === 'ALL') {
+                    futuresTrades = [];
+                    showToast('已清除所有期貨交易紀錄');
+                } else {
+                    futuresTrades = futuresTrades.filter(t => t.month !== sel);
+                    showToast(`已清除 ${sel} 月份交易紀錄`);
+                }
+                saveTradesToStorage();
+                renderJournalAndStats();
+            });
+
+            // 彈窗事件
+            els.btnCloseModal.addEventListener('click', closeTradeModal);
+            els.btnCancelModal.addEventListener('click', closeTradeModal);
+            els.tradeModal.addEventListener('click', (e) => {
+                if (e.target === els.tradeModal) closeTradeModal();
+            });
+            els.modalDirectClose.addEventListener('change', () => {
+                if (els.modalDirectClose.checked) {
+                    els.modalExitGroup.classList.remove('hidden');
+                } else {
+                    els.modalExitGroup.classList.add('hidden');
+                }
+                updateModalPreviewPnl();
+            });
+            [els.modalSide, els.modalEntryPrice, els.modalExitPrice, els.modalContracts].forEach(el => {
+                el.addEventListener('input', updateModalPreviewPnl);
+                el.addEventListener('change', updateModalPreviewPnl);
+            });
+            els.tradeForm.addEventListener('submit', handleTradeFormSubmit);
+
             els.sliderK1.addEventListener('input', (e) => {
                 els.inputK1.value = parseFloat(e.target.value).toFixed(2);
                 calculateAndRender();
@@ -1132,7 +1824,6 @@
                 });
             });
 
-            // 一鍵清空目前模式價格輸入框
             els.btnClearAll.addEventListener('click', () => {
                 els.inputPrevHigh.value = '';
                 els.inputPrevLow.value = '';
@@ -1142,7 +1833,6 @@
                 showToast('已清空目前模式輸入框');
             });
 
-            // 複製完整今日點位表
             els.btnCopyAll.addEventListener('click', () => {
                 const openText = els.centerOpenVal.textContent;
                 if (openText === '--') {
@@ -1156,7 +1846,7 @@
                     const contracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
                     const closeRule = activeSession === 'day' ? '13:40 前日盤平倉' : '01:30–02:00 前平倉休息';
                     summaryLines = [
-                        `【期貨微台策略 TMF｜${sessionLabel}】`,
+                        `【期貨微台策略 TMF｜${els.inputTradeDate.value || getTodayStr()}｜${sessionLabel}】`,
                         `🔴 紅線 (買進做多)：${els.redLineVal.textContent}`,
                         `🟡 黃線 (空單停損)：${els.yellowLineVal.textContent}`,
                         `⚪ 開盤基準軸：${openText}`,
@@ -1183,9 +1873,12 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            loadSavedTrades();
+            els.inputTradeDate.value = getTodayStr();
             loadStateToInputs('stock');
             initEvents();
             calculateAndRender();
+            renderJournalAndStats();
         });
     </script>
 </body>
