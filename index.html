@@ -164,6 +164,7 @@
                                 <label for="modalExitReason" class="block text-xs font-medium text-slate-300 mb-1.5">出場方式</label>
                                 <select id="modalExitReason"
                                     class="w-full bg-[#060911] text-white text-sm px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
+                                    <option value="停利出場">停利出場</option>
                                     <option value="多單停損（紫線）">多單停損（紫線）</option>
                                     <option value="空單停損（黃線）">空單停損（黃線）</option>
                                     <option value="放到收盤平倉">放到收盤平倉</option>
@@ -246,14 +247,14 @@
                         <div class="space-y-4">
                             <!-- 個股當沖專屬：個股代號/名稱輸入 -->
                             <div id="equitySymbolBox" class="hidden">
-                                <label for="inputEquitySymbol" class="block text-xs font-semibold text-sky-300 mb-1.5">個股代號／名稱</label>
+                                <label for="inputEquitySymbol" class="block text-xs font-semibold text-sky-300 mb-1.5">個股代號／名稱（選填，方便戰績紀錄辨識）</label>
                                 <input type="text" id="inputEquitySymbol" value="" placeholder="例如：2330 台積電 或 2603 長榮"
                                     class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2.5 rounded-xl border border-sky-500/30 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/15 outline-none transition placeholder:text-slate-600">
                             </div>
 
                             <!-- 現貨加權專屬：加權 ETF 代號（不預設值，僅用提示） -->
                             <div id="stockSymbolBox">
-                                <label for="inputStockSymbol" class="block text-xs font-semibold text-amber-300 mb-1.5">加權 ETF 標的</label>
+                                <label for="inputStockSymbol" class="block text-xs font-semibold text-amber-300 mb-1.5">加權 ETF 標的（選填，方便戰績紀錄辨識）</label>
                                 <input type="text" id="inputStockSymbol" value="" placeholder="例如：00631L 或 0050"
                                     class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2.5 rounded-xl border border-amber-400/30 focus:border-amber-300 focus:ring-2 focus:ring-amber-400/15 outline-none transition placeholder:text-slate-600">
                             </div>
@@ -351,8 +352,8 @@
                                 <button type="button" data-label="夜盤防洗盤" data-k1="0.42" data-k2="0.28" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-indigo-300 border border-indigo-400/30 transition active:scale-95">
                                     夜盤 (0.42 / 0.28)
                                 </button>
-                            </div>   
-                         	<div id="presetButtonsEquity" class="hidden flex gap-1.5">
+                            </div>
+                            <div id="presetButtonsEquity" class="hidden flex gap-1.5">
                                 <button type="button" data-label="權值穩健" data-k1="0.40" data-k2="0.20" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
                                     權值股 (0.40 / 0.20)
                                 </button>
@@ -728,8 +729,8 @@
                                 <div id="statMonthRecord" class="text-[10px] text-slate-500 mt-0.5">0 勝 0 負 0 平</div>
                             </div>
                             <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
-                                <div class="text-[11px] text-slate-400 mb-1">收盤平倉／停損</div>
-                                <div id="statCloseBreakdown" class="font-mono text-sm sm:text-base font-bold text-indigo-300 pt-1">收盤 0｜停損 0</div>
+                                <div class="text-[11px] text-slate-400 mb-1">收盤／停利／停損</div>
+                                <div id="statCloseBreakdown" class="font-mono text-xs sm:text-sm font-bold text-indigo-300 pt-1">收盤 0｜停利 0｜停損 0</div>
                                 <div class="text-[10px] text-slate-500 mt-0.5">出場方式統計</div>
                             </div>
                         </div>
@@ -1242,7 +1243,7 @@
                 renderJournalAndStats();
             } else if (page === 'futures') {
                 els.mainTitle.textContent = '期貨微台計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>（雙向突破日夜盤＋操作戰績）';
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>1. 微台基準點位與口數';
                 els.stockSymbolBox.classList.add('hidden');
                 els.equitySymbolBox.classList.add('hidden');
@@ -1301,7 +1302,7 @@
                 renderJournalAndStats();
             } else {
                 els.mainTitle.textContent = '個股當沖計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-sky-300 font-semibold">台股個股現股當沖</span>';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-sky-300 font-semibold">台股個股現股當沖</span>（雙向突破價格通道＋操作戰績）';
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-sky-400"></span>1. 個股基礎價位與張數';
                 els.stockSymbolBox.classList.add('hidden');
                 els.equitySymbolBox.classList.remove('hidden');
@@ -1706,6 +1707,7 @@
             let lossCount = 0;
             let flatCount = 0;
             let closeCount = 0;
+            let profitCount = 0;
             let stopCount = 0;
 
             filtered.forEach(item => {
@@ -1715,8 +1717,11 @@
                 else if (item.ntd < 0) lossCount += 1;
                 else flatCount += 1;
 
-                if (String(item.reason || '').includes('收盤')) {
+                const reasonText = String(item.reason || '');
+                if (reasonText.includes('收盤')) {
                     closeCount += 1;
+                } else if (reasonText.includes('停利')) {
+                    profitCount += 1;
                 } else {
                     stopCount += 1;
                 }
@@ -1743,7 +1748,7 @@
             els.statMonthCount.textContent = `${count} 筆`;
             els.statMonthWinRate.textContent = `${winRate}%`;
             els.statMonthRecord.textContent = `${winCount} 勝 ${lossCount} 負 ${flatCount} 平`;
-            els.statCloseBreakdown.textContent = `收盤 ${closeCount}｜停損 ${stopCount}`;
+            els.statCloseBreakdown.textContent = `收盤 ${closeCount}｜停利 ${profitCount}｜停損 ${stopCount}`;
 
             if (count === 0) {
                 els.tradeHistoryBody.innerHTML = `
@@ -1833,7 +1838,7 @@
 
             if (activePage === 'stock') {
                 const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
-                els.subTitleDesc.innerHTML = `以大盤計算，專攻標的：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
+                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>（現股當沖雙向＋戰績紀錄）`;
                 els.svgBullLabel.textContent = `▲ 現股買進 ${etfName}`;
                 els.svgBearLabel.textContent = `▼ 先賣放空 ${etfName}`;
             }
