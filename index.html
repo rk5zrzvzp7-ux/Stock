@@ -65,7 +65,7 @@
                             </span>
                         </div>
                         <p id="subTitleDesc" class="text-xs text-slate-400 mt-0.5">
-                            以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">加權 ETF</span>（現股當沖雙向＋戰績紀錄）
+                            以大盤計算，專攻標的：<span class="text-amber-300 font-semibold">加權 ETF</span>
                         </p>
                     </div>
                 </div>
@@ -249,14 +249,14 @@
                         <div class="space-y-4">
                             <!-- 個股當沖專屬：個股代號/名稱輸入 -->
                             <div id="equitySymbolBox" class="hidden">
-                                <label for="inputEquitySymbol" class="block text-xs font-semibold text-sky-300 mb-1.5">個股代號／名稱（選填，方便戰績紀錄辨識）</label>
+                                <label for="inputEquitySymbol" class="block text-xs font-semibold text-sky-300 mb-1.5">個股代號／名稱</label>
                                 <input type="text" id="inputEquitySymbol" value="" placeholder="例如：2330 台積電 或 2603 長榮"
                                     class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2.5 rounded-xl border border-sky-500/30 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/15 outline-none transition placeholder:text-slate-600">
                             </div>
 
                             <!-- 現貨加權專屬：加權 ETF 代號（不預填，僅提示） -->
                             <div id="stockSymbolBox">
-                                <label for="inputStockSymbol" class="block text-xs font-semibold text-amber-300 mb-1.5">加權 ETF 標的（選填，方便戰績紀錄辨識）</label>
+                                <label for="inputStockSymbol" class="block text-xs font-semibold text-amber-300 mb-1.5">加權 ETF 標的</label>
                                 <input type="text" id="inputStockSymbol" value="" placeholder="例如：00631L 或 0050"
                                     class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2.5 rounded-xl border border-amber-400/30 focus:border-amber-300 focus:ring-2 focus:ring-amber-400/15 outline-none transition placeholder:text-slate-600">
                             </div>
@@ -1188,7 +1188,7 @@
             if (page === 'stock') {
                 const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
                 els.mainTitle.textContent = '加權指計算';
-                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>（現股當沖雙向＋戰績紀錄）`;
+                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>1. 大盤基礎點位與 ETF 張數';
                 els.stockSymbolBox.classList.remove('hidden');
                 els.equitySymbolBox.classList.add('hidden');
@@ -1853,7 +1853,7 @@
 
             if (activePage === 'stock') {
                 const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
-                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>（現股當沖雙向＋戰績紀錄）`;
+                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
                 els.svgBullLabel.textContent = `▲ 現股買進 ${etfName}`;
                 els.svgBearLabel.textContent = `▼ 先賣放空 ${etfName}`;
             }
