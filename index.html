@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>當沖小幫手 </title>
+    <title>當沖小幫手</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts -->
@@ -347,12 +347,17 @@
                                     積極 (0.35 / 0.15)
                                 </button>
                             </div>
-                            <div id="presetButtonsFutures" class="hidden flex gap-1.5">
+                            <div id="presetButtonsFutures" class="hidden flex flex-wrap gap-1.5">
                                 <button type="button" data-label="日盤黃金" data-k1="0.35" data-k2="0.25" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
                                     日盤 (0.35 / 0.25)
                                 </button>
                                 <button type="button" data-label="夜盤防洗盤" data-k1="0.42" data-k2="0.28" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-indigo-300 border border-indigo-400/30 transition active:scale-95">
                                     夜盤 (0.42 / 0.28)
+                                </button>
+                                <button type="button" data-label="高波收斂" data-k1="0.26" data-k2="0.18"
+                                    title="日盤振幅偏大時，縮近夜盤進場與防守距離"
+                                    class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-teal-200 border border-teal-400/30 transition active:scale-95">
+                                    高波收斂 (0.26 / 0.18)
                                 </button>
                             </div>
                             <div id="presetButtonsEquity" class="hidden flex gap-1.5">
@@ -406,6 +411,10 @@
                                 </div>
                             </div>
                         </div>
+
+                        <p id="futuresHighVolNote" class="hidden mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 leading-relaxed">
+                            日盤振幅偏大（如 1,300～1,500 點以上）時，夜盤可改用「高波收斂」縮近進場與防守距離。
+                        </p>
                     </section>
                 </div>
 
@@ -999,6 +1008,7 @@
             sliderK2: document.getElementById('sliderK2'),
             k1MidHint: document.getElementById('k1MidHint'),
             k2MidHint: document.getElementById('k2MidHint'),
+            futuresHighVolNote: document.getElementById('futuresHighVolNote'),
 
             disciplineTitle: document.getElementById('disciplineTitle'),
             disciplineList00631L: document.getElementById('disciplineList00631L'),
@@ -1206,6 +1216,7 @@
                 els.qtyUnitSub.textContent = '每 1 元價差 = NT$ 1,000 / 張';
 
                 els.futuresSessionBar.classList.add('hidden');
+                els.futuresHighVolNote.classList.add('hidden');
                 els.futuresContractsBox.classList.remove('hidden');
                 els.tradeControlsBar.classList.remove('hidden');
                 els.positionBanner.classList.remove('hidden');
@@ -1264,6 +1275,7 @@
                 els.qtyUnitSub.textContent = '每點 10 元台幣';
 
                 els.futuresSessionBar.classList.remove('hidden');
+                els.futuresHighVolNote.classList.remove('hidden');
                 els.futuresContractsBox.classList.remove('hidden');
                 els.tradeControlsBar.classList.remove('hidden');
                 els.positionBanner.classList.remove('hidden');
@@ -1331,6 +1343,7 @@
                 els.qtyUnitSub.textContent = '每 1 元價差 = NT$ 1,000 / 張';
 
                 els.futuresSessionBar.classList.add('hidden');
+                els.futuresHighVolNote.classList.add('hidden');
                 els.futuresContractsBox.classList.remove('hidden');
                 els.tradeControlsBar.classList.remove('hidden');
                 els.positionBanner.classList.remove('hidden');
@@ -2153,6 +2166,9 @@
                     } else if (label === '積極') {
                         els.k1MidHint.textContent = '0.35 (預設)';
                         els.k2MidHint.textContent = '0.15 (預設)';
+                    } else if (label === '高波收斂') {
+                        els.k1MidHint.textContent = '0.26 (高波收斂)';
+                        els.k2MidHint.textContent = '0.18 (收斂防守)';
                     }
 
                     calculateAndRender();
