@@ -24,12 +24,10 @@
             }
         }
     </script>
-    <!-- 網頁分頁圖示與主畫面 App 圖示（GitHub 圖片檔版） -->
+    <!-- 網頁分頁圖示與主畫面 App 圖示 -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="加權指當沖">
-    <link rel="icon" type="image/png" sizes="180x180" href="5F1D7B31-C5E1-4A66-8BAA-89547D6221B2.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="5F1D7B31-C5E1-4A66-8BAA-89547D6221B2.png">
 </head>
 <body class="bg-[#090d16] text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-400/30 selection:text-amber-200 relative overflow-x-hidden">
 
@@ -65,7 +63,7 @@
                             </span>
                         </div>
                         <p id="subTitleDesc" class="text-xs text-slate-400 mt-0.5">
-                            專攻標的：<span class="text-amber-300 font-semibold">00631L 元大台灣50正2</span>（現股當沖雙向操作）
+                            以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">加權 ETF</span>（現股當沖雙向＋戰績紀錄）
                         </p>
                     </div>
                 </div>
@@ -80,6 +78,10 @@
                         <button id="btnPageFutures" type="button" role="tab" aria-selected="false"
                             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95">
                             期貨微台
+                        </button>
+                        <button id="btnPageEquity" type="button" role="tab" aria-selected="false"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95">
+                            個股當沖
                         </button>
                     </div>
 
@@ -101,13 +103,13 @@
             </div>
         </div>
 
-        <!-- 期貨交易紀錄彈窗 -->
+        <!-- 交易紀錄彈窗（共用：現貨加權 ETF / 期貨微台 / 個股當沖） -->
         <div id="tradeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
             <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
                     <div>
-                        <h3 id="modalTitle" class="text-base font-bold text-white">登記期貨操作</h3>
-                        <p id="modalSubtitle" class="text-xs text-slate-400 mt-0.5">微台期（TMF）每點 NT$ 10</p>
+                        <h3 id="modalTitle" class="text-base font-bold text-white">登記操作</h3>
+                        <p id="modalSubtitle" class="text-xs text-slate-400 mt-0.5">--</p>
                     </div>
                     <button id="btnCloseModal" type="button" aria-label="關閉視窗" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
                         ✕
@@ -131,15 +133,22 @@
                         </div>
                     </div>
 
+                    <!-- 現貨加權 / 個股專屬：標的代號/名稱 -->
+                    <div id="modalSymbolGroup" class="hidden">
+                        <label id="modalSymbolLabel" for="modalSymbol" class="block text-xs font-medium text-amber-300 mb-1.5">加權 ETF 代號／名稱</label>
+                        <input type="text" id="modalSymbol" placeholder="例如：00631L 或 0050"
+                            class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2 rounded-xl border border-slate-700 focus:border-amber-400 outline-none">
+                    </div>
+
                     <div id="modalEntryGroup" class="grid grid-cols-2 gap-3">
                         <div>
-                            <label id="modalEntryLabel" for="modalEntryPrice" class="block text-xs font-medium text-slate-300 mb-1.5">買進點位</label>
+                            <label id="modalEntryLabel" for="modalEntryPrice" class="block text-xs font-medium text-slate-300 mb-1.5">買進成交價</label>
                             <input type="number" id="modalEntryPrice" inputmode="decimal" step="0.01"
                                 class="w-full bg-[#060911] text-white font-mono text-base font-bold px-3 py-2 rounded-xl border border-slate-700 focus:border-amber-400 outline-none">
                         </div>
                         <div>
-                            <label for="modalContracts" class="block text-xs font-medium text-slate-300 mb-1.5">操作口數</label>
-                            <input type="number" id="modalContracts" inputmode="numeric" min="1" max="100" step="1" value="1" required
+                            <label id="modalQtyLabel" for="modalContracts" class="block text-xs font-medium text-slate-300 mb-1.5">操作張數（1張=1000股）</label>
+                            <input type="number" id="modalContracts" inputmode="numeric" min="1" max="999" step="1" value="1" required
                                 class="w-full bg-[#060911] text-white font-mono text-base font-bold px-3 py-2 rounded-xl border border-slate-700 focus:border-indigo-400 outline-none">
                         </div>
                     </div>
@@ -147,7 +156,7 @@
                     <div id="modalExitGroup" class="hidden space-y-3 pt-1 border-t border-slate-800/80">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label id="modalExitLabel" for="modalExitPrice" class="block text-xs font-medium text-purple-300 mb-1.5">停損／平倉點位</label>
+                                <label id="modalExitLabel" for="modalExitPrice" class="block text-xs font-medium text-purple-300 mb-1.5">停損／平倉成交價</label>
                                 <input type="number" id="modalExitPrice" inputmode="decimal" step="0.01"
                                     class="w-full bg-[#060911] text-white font-mono text-base font-bold px-3 py-2 rounded-xl border border-purple-500/50 focus:border-purple-400 outline-none">
                             </div>
@@ -162,6 +171,13 @@
                             </div>
                         </div>
 
+                        <!-- 現貨加權 / 個股共用：手續費與證交稅扣除（選填） -->
+                        <div id="modalFeeGroup" class="hidden">
+                            <label for="modalFee" class="block text-xs font-medium text-amber-200/90 mb-1">手續費＋當沖證交稅（元，選填，預設 0）</label>
+                            <input type="number" id="modalFee" inputmode="numeric" min="0" step="1" placeholder="例如：150"
+                                class="w-full bg-[#060911] text-white font-mono text-sm px-3 py-1.5 rounded-xl border border-slate-700 focus:border-amber-400 outline-none">
+                        </div>
+
                         <div class="rounded-xl bg-[#060911] border border-slate-800 px-3.5 py-2.5 flex items-center justify-between text-xs">
                             <span class="text-slate-400">預估本筆損益：</span>
                             <span id="modalPreviewPnl" class="font-mono text-sm font-bold text-slate-200">--</span>
@@ -169,12 +185,12 @@
                     </div>
 
                     <div id="modalHintText" class="text-[11px] text-slate-400 leading-relaxed">
-                        登記進場後會先保留在「目前持倉」，遇到停損（按紫線／黃線）或按「放到收盤平倉」再輸入出場點位結算；若要直接補登已平倉單，可勾選下方「直接記錄已完成平倉」。
+                        登記進場後會先保留在「目前持倉」，遇到停損（按紫線／黃線）或按「放到收盤平倉」再輸入出場價結算。
                     </div>
 
                     <label id="modalDirectCloseLabel" class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
                         <input type="checkbox" id="modalDirectClose" class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-0">
-                        <span>直接記錄已完成平倉（同時填寫出場/收盤點位）</span>
+                        <span>直接記錄已完成平倉（同時填寫出場/收盤成交價）</span>
                     </label>
 
                     <div class="flex items-center justify-end gap-2 pt-2">
@@ -212,7 +228,7 @@
             <!-- 使用 grid-flow-dense 讓手機版自動依 order 排列，桌面版維持左 5 欄、右 7 欄 -->
             <div class="grid grid-cols-1 lg:grid-cols-12 lg:grid-flow-dense gap-6 items-start">
                 
-                <!-- 區塊 A：參數輸入區 (手機 order-1 在最上面；電腦版在左側欄) -->
+                <!-- 區塊 A：參數輸入區 -->
                 <div class="order-1 lg:col-span-5 lg:col-start-1 space-y-6">
                     
                     <!-- 1. 基礎點位輸入卡片 -->
@@ -228,6 +244,20 @@
                         </div>
 
                         <div class="space-y-4">
+                            <!-- 個股當沖專屬：個股代號/名稱輸入 -->
+                            <div id="equitySymbolBox" class="hidden">
+                                <label for="inputEquitySymbol" class="block text-xs font-semibold text-sky-300 mb-1.5">個股代號／名稱</label>
+                                <input type="text" id="inputEquitySymbol" value="" placeholder="例如：2330 台積電 或 2603 長榮"
+                                    class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2.5 rounded-xl border border-sky-500/30 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/15 outline-none transition placeholder:text-slate-600">
+                            </div>
+
+                            <!-- 現貨加權專屬：加權 ETF 代號（不預設值，僅用提示） -->
+                            <div id="stockSymbolBox">
+                                <label for="inputStockSymbol" class="block text-xs font-semibold text-amber-300 mb-1.5">加權 ETF 標的</label>
+                                <input type="text" id="inputStockSymbol" value="" placeholder="例如：00631L 或 0050"
+                                    class="w-full bg-[#060911] text-white text-sm font-semibold px-3 py-2.5 rounded-xl border border-amber-400/30 focus:border-amber-300 focus:ring-2 focus:ring-amber-400/15 outline-none transition placeholder:text-slate-600">
+                            </div>
+
                             <!-- 昨日最高與最低點 -->
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
@@ -242,7 +272,7 @@
                                 </div>
                             </div>
 
-                            <!-- 今日開盤點 (00631L) / 開盤點 + 口數 (期貨微台) -->
+                            <!-- 今日開盤點 + 口數/張數 -->
                             <div id="openInputWrapper" class="bg-[#060911]/90 p-3.5 rounded-xl border border-amber-400/25">
                                 <div class="grid grid-cols-1 gap-3" id="openAndContractsGrid">
                                     <div>
@@ -253,18 +283,18 @@
                                             class="w-full bg-slate-900/90 text-white font-mono text-xl font-bold px-3.5 py-2.5 rounded-xl border border-slate-700/80 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none transition placeholder:text-slate-600 placeholder:font-sans placeholder:text-sm">
                                     </div>
 
-                                    <!-- 期貨微台專屬：口數輸入 (預設 1 口) -->
-                                    <div id="futuresContractsBox" class="hidden pt-2 border-t border-slate-800/80">
+                                    <!-- 期貨口數 / ETF與個股張數輸入 -->
+                                    <div id="futuresContractsBox" class="pt-2 border-t border-slate-800/80">
                                         <div class="flex items-center justify-between gap-3">
                                             <div>
-                                                <label for="inputContracts" class="block text-xs font-semibold text-slate-200">微台操作口數</label>
-                                                <span class="text-[11px] text-slate-400">每點 10 元台幣 <span class="hidden">（100 點 = <span id="per100PtsNtd" class="font-mono text-emerald-400 font-semibold">NT$ 1,000</span>）</span></span>
+                                                <label id="qtyUnitLabel" for="inputContracts" class="block text-xs font-semibold text-slate-200">ETF 操作張數（1張=1000股）</label>
+                                                <span id="qtyUnitSub" class="text-[11px] text-slate-400">每 1 元價差 = NT$ 1,000 / 張</span>
                                             </div>
                                             <div class="flex items-center shrink-0">
-                                                <button type="button" id="btnDecContracts" aria-label="減少口數" class="w-9 h-9 rounded-l-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-r-0 border-slate-700 active:scale-95">-</button>
-                                                <input type="number" id="inputContracts" inputmode="numeric" min="1" max="100" step="1" value="1"
+                                                <button type="button" id="btnDecContracts" aria-label="減少數量" class="w-9 h-9 rounded-l-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-r-0 border-slate-700 active:scale-95">-</button>
+                                                <input type="number" id="inputContracts" inputmode="numeric" min="1" max="999" step="1" value="1"
                                                     class="w-14 h-9 bg-slate-900 text-center text-white font-mono text-base font-bold border-y border-slate-700 focus:outline-none">
-                                                <button type="button" id="btnIncContracts" aria-label="增加口數" class="w-9 h-9 rounded-r-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-l-0 border-slate-700 active:scale-95">+</button>
+                                                <button type="button" id="btnIncContracts" aria-label="增加數量" class="w-9 h-9 rounded-r-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-l-0 border-slate-700 active:scale-95">+</button>
                                             </div>
                                         </div>
                                     </div>
@@ -283,16 +313,16 @@
                                     <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span>最高點必須大於最低點，請檢查輸入數字。</span>
+                                    <span>最高價/點必須大於最低價/點，請檢查輸入數字。</span>
                                 </div>
 
-                                <!-- 極端震幅自動警示 (> 1500 點時顯示) -->
+                                <!-- 極端震幅自動警示 -->
                                 <div id="extremeWarning" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-xs flex items-start gap-2">
                                     <svg class="w-4 h-4 text-amber-300 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
                                     <div id="extremeWarningText">
-                                        <span class="font-bold text-amber-300">震幅超過 1,500 點！</span>屬於高波動極端盤，若門檻過寬可切換為 <span class="font-semibold text-white">積極 (0.35 / 0.15)</span> 縮窄進場距離。
+                                        <span class="font-bold text-amber-300">昨日震幅超過 1,500 點！</span>屬於高波動極端盤，若門檻過寬可切換為 <span class="font-semibold text-white">積極 (0.35 / 0.15)</span> 縮窄進場距離。
                                     </div>
                                 </div>
                             </div>
@@ -321,6 +351,14 @@
                                 <button type="button" data-label="夜盤防洗盤" data-k1="0.42" data-k2="0.28" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-indigo-300 border border-indigo-400/30 transition active:scale-95">
                                     夜盤 (0.42 / 0.28)
                                 </button>
+                            </div>   
+                         	<div id="presetButtonsEquity" class="hidden flex gap-1.5">
+                                <button type="button" data-label="權值穩健" data-k1="0.40" data-k2="0.20" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
+                                    權值股 (0.40 / 0.20)
+                                </button>
+                                <button type="button" data-label="熱門強勢" data-k1="0.50" data-k2="0.25" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-sky-200 border border-sky-400/30 transition active:scale-95">
+                                    熱門股 (0.50 / 0.25)
+                                </button>
                             </div>
                         </div>
 
@@ -329,7 +367,7 @@
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <label for="inputK1" class="text-xs font-medium text-slate-300">
-                                        突破係數 <span class="font-mono text-amber-300 font-bold"></span> (紅線 / 綠線進場)
+                                        突破係數 (紅線 / 綠線進場)
                                     </label>
                                     <div class="flex items-center gap-1.5">
                                         <input type="number" id="inputK1" inputmode="decimal" step="0.01" min="0.1" max="1.0" value="0.45"
@@ -349,7 +387,7 @@
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
                                     <label for="inputK2" class="text-xs font-medium text-slate-300">
-                                        防守係數 <span class="font-mono text-purple-300 font-bold"></span> (黃線 / 紫線停損)
+                                        防守係數 (黃線 / 紫線停損)
                                     </label>
                                     <div class="flex items-center gap-1.5">
                                         <input type="number" id="inputK2" inputmode="decimal" step="0.01" min="0.05" max="0.5" value="0.20"
@@ -368,7 +406,7 @@
                     </section>
                 </div>
 
-                <!-- 區塊 B：計算結果與視覺化通道圖 (手機 order-2 在中間；電腦版在右側欄佔 7 欄並跨兩列) -->
+                <!-- 區塊 B：計算結果與視覺化通道圖 -->
                 <div class="order-2 lg:col-span-7 lg:col-start-6 lg:row-span-2 space-y-6">
                     
                     <!-- 摘要數據列 -->
@@ -396,8 +434,8 @@
                             <div class="flex flex-wrap items-center gap-3">
                                 <h2 id="resultHeading" class="text-base sm:text-lg font-bold text-white">今日盤中點位</h2>
 
-                                <!-- 期貨微台專屬：交易日期與收盤平倉按鈕 -->
-                                <div id="futuresTradeControls" class="hidden flex flex-wrap items-center gap-2">
+                                <!-- 現貨加權 / 期貨微台 / 個股當沖共用：交易日期與收盤平倉按鈕 -->
+                                <div id="tradeControlsBar" class="flex flex-wrap items-center gap-2">
                                     <div class="flex items-center gap-1.5 bg-[#060911] border border-slate-700/80 rounded-xl px-2.5 py-1">
                                         <label for="inputTradeDate" class="text-[11px] text-indigo-300 font-semibold">交易日期</label>
                                         <input type="date" id="inputTradeDate"
@@ -416,11 +454,11 @@
                             </span>
                         </div>
 
-                        <!-- 期貨微台專屬：目前持倉狀態橫幅 -->
-                        <div id="futuresPositionBanner" class="hidden mb-4 rounded-xl bg-[#060911] border border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <!-- 目前持倉狀態橫幅 -->
+                        <div id="positionBanner" class="mb-4 rounded-xl bg-[#060911] border border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-slate-500" id="posDot"></span>
-                                <span id="posSummaryText" class="text-slate-300">目前無持倉｜點擊「紅線」買進做多或「綠線」放空做空，或按「放到收盤平倉」登記結算</span>
+                                <span id="posSummaryText" class="text-slate-300">目前無持倉</span>
                             </div>
                             <button id="btnCancelPosition" type="button" class="hidden text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
                                 取消持倉
@@ -440,11 +478,11 @@
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <span id="badgeRedLine" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">紅線｜做多進場</span>
                                             </div>
-                                            <div id="descRedLine" class="text-[11px] text-slate-400 mt-1">大盤突破此價位 → 現股買進（做多）</div>
+                                            <div id="descRedLine" class="text-[11px] text-slate-400 mt-1">大盤突破此點位 → 點擊登記 ETF 買進做多</div>
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="redLineVal" class="font-mono text-2xl font-bold text-rose-400 tracking-tight group-hover:text-rose-300 transition">--</div>
-                                            <div id="hintRedLine" class="text-[10px] text-rose-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintRedLine" class="text-[10px] text-rose-400/70 mt-0.5">點擊登記買進</div>
                                         </div>
                                     </div>
                                 </div>
@@ -457,11 +495,11 @@
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <span id="badgeYellowLine" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">黃線｜空單防守</span>
                                             </div>
-                                            <div id="descYellowLine" class="text-[11px] text-slate-400 mt-1">大盤反彈漲破此價位 → 買進回補空單（停損）</div>
+                                            <div id="descYellowLine" class="text-[11px] text-slate-400 mt-1">大盤反彈漲破此點位 → 點擊登記空單回補停損</div>
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="yellowLineVal" class="font-mono text-xl font-bold text-amber-300 tracking-tight group-hover:text-amber-200 transition">--</div>
-                                            <div id="hintYellowLine" class="text-[10px] text-amber-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintYellowLine" class="text-[10px] text-amber-400/70 mt-0.5">點擊空單停損</div>
                                         </div>
                                     </div>
                                 </div>
@@ -484,11 +522,11 @@
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <span id="badgePurpleLine" class="text-xs font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">紫線｜多單防守</span>
                                             </div>
-                                            <div id="descPurpleLine" class="text-[11px] text-slate-400 mt-1">大盤反轉跌破此價位 → 賣出平倉多單（停損）</div>
+                                            <div id="descPurpleLine" class="text-[11px] text-slate-400 mt-1">大盤反轉跌破此點位 → 點擊登記多單賣出停損</div>
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="purpleLineVal" class="font-mono text-xl font-bold text-purple-300 tracking-tight group-hover:text-purple-200 transition">--</div>
-                                            <div id="hintPurpleLine" class="text-[10px] text-purple-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintPurpleLine" class="text-[10px] text-purple-400/70 mt-0.5">點擊多單停損</div>
                                         </div>
                                     </div>
                                 </div>
@@ -501,11 +539,11 @@
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <span id="badgeGreenLine" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">綠線｜做空進場</span>
                                             </div>
-                                            <div id="descGreenLine" class="text-[11px] text-slate-400 mt-1">大盤跌破此價位 → 先賣後買放空（做空）</div>
+                                            <div id="descGreenLine" class="text-[11px] text-slate-400 mt-1">大盤跌破此點位 → 點擊登記 ETF 先賣放空</div>
                                         </div>
                                         <div class="text-right shrink-0">
                                             <div id="greenLineVal" class="font-mono text-2xl font-bold text-emerald-400 tracking-tight group-hover:text-emerald-300 transition">--</div>
-                                            <div id="hintGreenLine" class="text-[10px] text-emerald-400/70 mt-0.5">點擊複製</div>
+                                            <div id="hintGreenLine" class="text-[10px] text-emerald-400/70 mt-0.5">點擊登記放空</div>
                                         </div>
                                     </div>
                                 </div>
@@ -531,11 +569,11 @@
 
                                         <!-- 多頭突破區背景 (紅線以上) -->
                                         <rect x="20" y="10" width="160" height="35" rx="4" fill="url(#bullZone)" />
-                                        <text id="svgBullLabel" x="100" y="29" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="bold">▲ 現股買進 00631L</text>
+                                        <text id="svgBullLabel" x="100" y="29" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="bold">▲ 現股買進 加權 ETF</text>
 
                                         <!-- 空頭跌破區背景 (綠線以下) -->
                                         <rect x="20" y="295" width="160" height="35" rx="4" fill="url(#bearZone)" />
-                                        <text id="svgBearLabel" x="100" y="316" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="bold">▼ 先賣放空 00631L</text>
+                                        <text id="svgBearLabel" x="100" y="316" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="bold">▼ 先賣放空 加權 ETF</text>
 
                                         <!-- 中央垂直刻度軸 -->
                                         <line x1="100" y1="45" x2="100" y2="295" stroke="#334155" stroke-width="1.5" stroke-dasharray="3 3" />
@@ -586,7 +624,7 @@
 
                 </div>
 
-                <!-- 區塊 C：實戰紀律檢核卡 (手機 order-3 排在最下面；電腦版接在左側欄下方) -->
+                <!-- 區塊 C：實戰紀律檢核卡 -->
                 <div class="order-3 lg:col-span-5 lg:col-start-1">
                     <section class="bg-slate-900/50 backdrop-blur-md rounded-2xl border border-slate-800/70 p-5">
                         <h3 id="disciplineTitle" class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
@@ -596,11 +634,11 @@
                             當沖雙向紀律檢核
                         </h3>
 
-                        <!-- 00631L 紀律清單 -->
+                        <!-- 加權 ETF 紀律清單 -->
                         <ul id="disciplineList00631L" class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
                             <li class="flex items-start gap-2">
                                 <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-amber-400/25">盤前確認</span>
-                                <span>09:00 前先在券商下單匣確認 <strong class="text-white">00631L「現股當沖（先賣）」券源</strong>可正常委託。</span>
+                                <span>09:00 前先在券商下單匣確認 <strong class="text-white">加權 ETF「現股當沖（先賣）」券源</strong>可正常委託。</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="px-1.5 py-0.5 rounded bg-slate-800 text-blue-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-blue-400/25">時間濾網</span>
@@ -627,19 +665,35 @@
                                 <span>單一時段最多停損 <strong class="text-white">2 次</strong>即停止交易；盤中帳面獲利拉開可適度移動停利保住戰果。</span>
                             </li>
                         </ul>
+
+                        <!-- 個股當沖紀律清單 -->
+                        <ul id="disciplineListEquity" class="hidden space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-sky-400/25">流動性與券源</span>
+                                <span>優先挑選日均量充足、五檔買賣掛單連續的個股；欲做空前先確認<strong class="text-white">現股當沖先賣券源</strong>是否充足。</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-amber-400/25">大盤濾網</span>
+                                <span>個股容易受單一消息跳空影響，進場前可先對照「現貨加權」趨勢，避免在指數跌破防守線時逆勢重倉追多。</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-rose-500/25">收盤沖銷</span>
+                                <span>個股當沖務必於 <strong class="text-white">13:25 前完成沖銷</strong>，嚴防漲跌停鎖死無法平倉或空單未回補產生標借成本。</span>
+                            </li>
+                        </ul>
                     </section>
                 </div>
 
-                <!-- 區塊 D：期貨微台操作紀錄與整月戰績（期貨微台模式顯示於下方） -->
-                <div id="futuresJournalSection" class="hidden order-4 lg:col-span-12">
+                <!-- 區塊 D：操作紀錄與整月戰績（現貨加權 ETF / 期貨微台 / 個股當沖各自獨立顯示） -->
+                <div id="journalSection" class="order-4 lg:col-span-12">
                     <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 sm:p-6 shadow-2xl shadow-black/30 space-y-5">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                                    <span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>
-                                    期貨微台操作紀錄與整月戰績
+                                <h2 id="journalHeading" class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>
+                                    加權 ETF 操作紀錄與整月戰績
                                 </h2>
-                                <p class="text-xs text-slate-400 mt-0.5">點擊紅線／綠線登記進場，點擊紫線／黃線或「放到收盤平倉」輸入點位結算，紀錄自動保存於本機瀏覽器。</p>
+                                <p id="journalSubDesc" class="text-xs text-slate-400 mt-0.5">點擊紅線／綠線登記 ETF 進場，點擊紫線／黃線或「放到收盤平倉」輸入成交價結算（可填手續費與證交稅），紀錄獨立保存於本機瀏覽器。</p>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2">
@@ -661,7 +715,7 @@
                             <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
                                 <div class="text-[11px] text-slate-400 mb-1">本月累計損益</div>
                                 <div id="statMonthPnl" class="font-mono text-lg sm:text-xl font-bold text-slate-200">NT$ 0</div>
-                                <div id="statMonthPts" class="text-[10px] text-slate-500 mt-0.5">累計 0 點</div>
+                                <div id="statMonthPts" class="text-[10px] text-slate-500 mt-0.5">累計價差 0.00 元</div>
                             </div>
                             <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
                                 <div class="text-[11px] text-slate-400 mb-1">已完成筆數</div>
@@ -686,19 +740,19 @@
                                 <thead>
                                     <tr class="border-b border-slate-800 text-slate-400 bg-slate-900/60">
                                         <th class="py-3 px-3.5 font-semibold">日期</th>
-                                        <th class="py-3 px-3.5 font-semibold">時段</th>
+                                        <th id="thSessionOrSymbol" class="py-3 px-3.5 font-semibold">ETF 標的</th>
                                         <th class="py-3 px-3.5 font-semibold">方向</th>
                                         <th class="py-3 px-3.5 font-semibold text-right">進場</th>
                                         <th class="py-3 px-3.5 font-semibold text-right">出場</th>
-                                        <th class="py-3 px-3.5 font-semibold text-center">口數</th>
+                                        <th id="thQtyUnit" class="py-3 px-3.5 font-semibold text-center">張數</th>
                                         <th class="py-3 px-3.5 font-semibold">出場原因</th>
-                                        <th class="py-3 px-3.5 font-semibold text-right">損益 (點 / 台幣)</th>
+                                        <th class="py-3 px-3.5 font-semibold text-right">損益 (台幣)</th>
                                         <th class="py-3 px-3.5 font-semibold text-center">操作</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tradeHistoryBody" class="divide-y divide-slate-800/70">
                                     <tr>
-                                        <td colspan="9" class="py-8 text-center text-slate-500">尚無期貨微台操作紀錄</td>
+                                        <td colspan="9" class="py-8 text-center text-slate-500">尚無操作紀錄</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -712,19 +766,25 @@
 
     <script>
         /**
-         * 加權指當沖計算（00631L 現股當沖 ＋ 期貨微台策略 TMF）
+         * 加權指當沖計算（加權 ETF 現股當沖 ＋ 期貨微台 TMF ＋ 個股當沖）
          * DESIGNED BY VIVIAN
-         * 各模式與日夜盤各自獨立保存點位與係數；期貨微台支援交易日期、紅綠線進場、紫黃線停損／收盤平倉彈窗與整月戰績紀錄
          */
 
-        const STORAGE_TRADES_KEY = 'vivian_tmf_trades_v1';
-        const STORAGE_OPEN_POS_KEY = 'vivian_tmf_open_pos_v1';
+        const STORAGE_KEYS = {
+            stock_trades: 'vivian_etf_stock_trades_v1',
+            stock_pos: 'vivian_etf_stock_open_pos_v1',
+            futures_trades: 'vivian_tmf_trades_v1',
+            futures_pos: 'vivian_tmf_open_pos_v1',
+            equity_trades: 'vivian_equity_trades_v1',
+            equity_pos: 'vivian_equity_open_pos_v1'
+        };
 
-        let activePage = 'stock'; // 'stock' 或 'futures'
-        let activeSession = 'day'; // 'day' 或 'night'
+        let activePage = 'stock'; // 'stock' | 'futures' | 'equity'
+        let activeSession = 'day'; // 'day' | 'night'
 
         const modeStates = {
             stock: {
+                symbol: '',
                 prevHigh: '',
                 prevLow: '',
                 openPrice: '',
@@ -753,11 +813,26 @@
                 k1Hint: '0.42 (夜盤預設)',
                 k2Hint: '0.28 (防美股插針)',
                 contracts: '1'
+            },
+            equity: {
+                symbol: '',
+                prevHigh: '',
+                prevLow: '',
+                openPrice: '',
+                k1: '0.40',
+                k2: '0.20',
+                k1Hint: '0.40 (權值股預設)',
+                k2Hint: '0.20 (預設)',
+                contracts: '1'
             }
         };
 
+        let stockTrades = [];
+        let stockOpenPosition = null;
         let futuresTrades = [];
-        let openPosition = null; // { id, date, session, side: 'long'|'short', entryPrice, contracts }
+        let futuresOpenPosition = null;
+        let equityTrades = [];
+        let equityOpenPosition = null;
         let modalMode = 'entry'; // 'entry' | 'exit' | 'manual'
 
         function getTodayStr() {
@@ -768,44 +843,67 @@
             return `${y}-${m}-${d}`;
         }
 
-        function loadSavedTrades() {
+        function safeLoadArray(key) {
             try {
-                const raw = localStorage.getItem(STORAGE_TRADES_KEY);
-                futuresTrades = raw ? JSON.parse(raw) : [];
-                if (!Array.isArray(futuresTrades)) futuresTrades = [];
+                const raw = localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
             } catch (e) {
-                futuresTrades = [];
-            }
-
-            try {
-                const rawPos = localStorage.getItem(STORAGE_OPEN_POS_KEY);
-                openPosition = rawPos ? JSON.parse(rawPos) : null;
-            } catch (e) {
-                openPosition = null;
+                return [];
             }
         }
 
-        function saveTradesToStorage() {
+        function safeLoadObj(key) {
             try {
-                localStorage.setItem(STORAGE_TRADES_KEY, JSON.stringify(futuresTrades));
-                if (openPosition) {
-                    localStorage.setItem(STORAGE_OPEN_POS_KEY, JSON.stringify(openPosition));
-                } else {
-                    localStorage.removeItem(STORAGE_OPEN_POS_KEY);
-                }
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function loadAllStorage() {
+            stockTrades = safeLoadArray(STORAGE_KEYS.stock_trades);
+            stockOpenPosition = safeLoadObj(STORAGE_KEYS.stock_pos);
+            futuresTrades = safeLoadArray(STORAGE_KEYS.futures_trades);
+            futuresOpenPosition = safeLoadObj(STORAGE_KEYS.futures_pos);
+            equityTrades = safeLoadArray(STORAGE_KEYS.equity_trades);
+            equityOpenPosition = safeLoadObj(STORAGE_KEYS.equity_pos);
+        }
+
+        function saveAllStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.stock_trades, JSON.stringify(stockTrades));
+                if (stockOpenPosition) localStorage.setItem(STORAGE_KEYS.stock_pos, JSON.stringify(stockOpenPosition));
+                else localStorage.removeItem(STORAGE_KEYS.stock_pos);
+
+                localStorage.setItem(STORAGE_KEYS.futures_trades, JSON.stringify(futuresTrades));
+                if (futuresOpenPosition) localStorage.setItem(STORAGE_KEYS.futures_pos, JSON.stringify(futuresOpenPosition));
+                else localStorage.removeItem(STORAGE_KEYS.futures_pos);
+
+                localStorage.setItem(STORAGE_KEYS.equity_trades, JSON.stringify(equityTrades));
+                if (equityOpenPosition) localStorage.setItem(STORAGE_KEYS.equity_pos, JSON.stringify(equityOpenPosition));
+                else localStorage.removeItem(STORAGE_KEYS.equity_pos);
             } catch (e) {
                 // 忽略儲存限制錯誤
             }
         }
 
         function getCurrentStateKey() {
-            return activePage === 'stock' ? 'stock' : `futures_${activeSession}`;
+            if (activePage === 'stock') return 'stock';
+            if (activePage === 'equity') return 'equity';
+            return `futures_${activeSession}`;
         }
 
         function saveCurrentState() {
             const key = getCurrentStateKey();
             const st = modeStates[key];
             if (!st) return;
+            if (key === 'equity') {
+                st.symbol = els.inputEquitySymbol.value;
+            } else if (key === 'stock') {
+                st.symbol = els.inputStockSymbol.value;
+            }
             st.prevHigh = els.inputPrevHigh.value;
             st.prevLow = els.inputPrevLow.value;
             st.openPrice = els.inputOpen.value;
@@ -819,6 +917,11 @@
         function loadStateToInputs(key) {
             const st = modeStates[key];
             if (!st) return;
+            if (key === 'equity') {
+                els.inputEquitySymbol.value = st.symbol || '';
+            } else if (key === 'stock') {
+                els.inputStockSymbol.value = st.symbol || '';
+            }
             els.inputPrevHigh.value = st.prevHigh;
             els.inputPrevLow.value = st.prevLow;
             els.inputOpen.value = st.openPrice;
@@ -834,6 +937,8 @@
         const els = {
             btnPage00631L: document.getElementById('btnPage00631L'),
             btnPageFutures: document.getElementById('btnPageFutures'),
+            btnPageEquity: document.getElementById('btnPageEquity'),
+
             futuresSessionBar: document.getElementById('futuresSessionBar'),
             btnSessionDay: document.getElementById('btnSessionDay'),
             btnSessionNight: document.getElementById('btnSessionNight'),
@@ -842,6 +947,10 @@
             mainTitle: document.getElementById('mainTitle'),
             subTitleDesc: document.getElementById('subTitleDesc'),
             section1Title: document.getElementById('section1Title'),
+            equitySymbolBox: document.getElementById('equitySymbolBox'),
+            inputEquitySymbol: document.getElementById('inputEquitySymbol'),
+            stockSymbolBox: document.getElementById('stockSymbolBox'),
+            inputStockSymbol: document.getElementById('inputStockSymbol'),
             labelPrevHigh: document.getElementById('labelPrevHigh'),
             labelPrevLow: document.getElementById('labelPrevLow'),
             labelOpen: document.getElementById('labelOpen'),
@@ -853,15 +962,16 @@
             inputPrevLow: document.getElementById('inputPrevLow'),
             inputOpen: document.getElementById('inputOpen'),
             futuresContractsBox: document.getElementById('futuresContractsBox'),
+            qtyUnitLabel: document.getElementById('qtyUnitLabel'),
+            qtyUnitSub: document.getElementById('qtyUnitSub'),
             inputContracts: document.getElementById('inputContracts'),
             btnDecContracts: document.getElementById('btnDecContracts'),
             btnIncContracts: document.getElementById('btnIncContracts'),
-            per100PtsNtd: document.getElementById('per100PtsNtd'),
 
-            futuresTradeControls: document.getElementById('futuresTradeControls'),
+            tradeControlsBar: document.getElementById('tradeControlsBar'),
             inputTradeDate: document.getElementById('inputTradeDate'),
             btnCloseAtMarketEnd: document.getElementById('btnCloseAtMarketEnd'),
-            futuresPositionBanner: document.getElementById('futuresPositionBanner'),
+            positionBanner: document.getElementById('positionBanner'),
             posDot: document.getElementById('posDot'),
             posSummaryText: document.getElementById('posSummaryText'),
             btnCancelPosition: document.getElementById('btnCancelPosition'),
@@ -873,6 +983,7 @@
 
             presetButtons00631L: document.getElementById('presetButtons00631L'),
             presetButtonsFutures: document.getElementById('presetButtonsFutures'),
+            presetButtonsEquity: document.getElementById('presetButtonsEquity'),
             inputK1: document.getElementById('inputK1'),
             sliderK1: document.getElementById('sliderK1'),
             inputK2: document.getElementById('inputK2'),
@@ -883,8 +994,11 @@
             disciplineTitle: document.getElementById('disciplineTitle'),
             disciplineList00631L: document.getElementById('disciplineList00631L'),
             disciplineListFutures: document.getElementById('disciplineListFutures'),
+            disciplineListEquity: document.getElementById('disciplineListEquity'),
 
-            futuresJournalSection: document.getElementById('futuresJournalSection'),
+            journalSection: document.getElementById('journalSection'),
+            journalHeading: document.getElementById('journalHeading'),
+            journalSubDesc: document.getElementById('journalSubDesc'),
             monthFilterSelect: document.getElementById('monthFilterSelect'),
             btnOpenManualModal: document.getElementById('btnOpenManualModal'),
             btnClearMonthTrades: document.getElementById('btnClearMonthTrades'),
@@ -894,9 +1008,10 @@
             statMonthWinRate: document.getElementById('statMonthWinRate'),
             statMonthRecord: document.getElementById('statMonthRecord'),
             statCloseBreakdown: document.getElementById('statCloseBreakdown'),
+            thSessionOrSymbol: document.getElementById('thSessionOrSymbol'),
+            thQtyUnit: document.getElementById('thQtyUnit'),
             tradeHistoryBody: document.getElementById('tradeHistoryBody'),
 
-            // 彈窗元素
             tradeModal: document.getElementById('tradeModal'),
             modalTitle: document.getElementById('modalTitle'),
             modalSubtitle: document.getElementById('modalSubtitle'),
@@ -905,14 +1020,20 @@
             tradeForm: document.getElementById('tradeForm'),
             modalTradeDate: document.getElementById('modalTradeDate'),
             modalSide: document.getElementById('modalSide'),
+            modalSymbolGroup: document.getElementById('modalSymbolGroup'),
+            modalSymbolLabel: document.getElementById('modalSymbolLabel'),
+            modalSymbol: document.getElementById('modalSymbol'),
             modalEntryGroup: document.getElementById('modalEntryGroup'),
             modalEntryLabel: document.getElementById('modalEntryLabel'),
             modalEntryPrice: document.getElementById('modalEntryPrice'),
+            modalQtyLabel: document.getElementById('modalQtyLabel'),
             modalContracts: document.getElementById('modalContracts'),
             modalExitGroup: document.getElementById('modalExitGroup'),
             modalExitLabel: document.getElementById('modalExitLabel'),
             modalExitPrice: document.getElementById('modalExitPrice'),
             modalExitReason: document.getElementById('modalExitReason'),
+            modalFeeGroup: document.getElementById('modalFeeGroup'),
+            modalFee: document.getElementById('modalFee'),
             modalPreviewPnl: document.getElementById('modalPreviewPnl'),
             modalHintText: document.getElementById('modalHintText'),
             modalDirectCloseLabel: document.getElementById('modalDirectCloseLabel'),
@@ -975,16 +1096,15 @@
             });
         }
 
-        function parseCleanPrice(text) {
-            if (!text || text === '--') return '';
-            const n = parseFloat(text.replace(/,/g, ''));
-            return isNaN(n) ? '' : String(n);
-        }
-
-        function calcFuturesPnl(side, entryPrice, exitPrice, contracts) {
-            const pts = side === 'long' ? (exitPrice - entryPrice) : (entryPrice - exitPrice);
-            const ntd = Math.round(pts * 10 * contracts);
-            return { pts, ntd };
+        function calcTradePnl(pageType, side, entryPrice, exitPrice, qty, fee = 0) {
+            const diff = side === 'long' ? (exitPrice - entryPrice) : (entryPrice - exitPrice);
+            if (pageType === 'futures') {
+                const ntd = Math.round(diff * 10 * qty - fee);
+                return { diff, ntd };
+            } else {
+                const ntd = Math.round(diff * 1000 * qty - fee);
+                return { diff, ntd };
+            }
         }
 
         function formatNtdWithSign(ntd) {
@@ -993,14 +1113,40 @@
             return 'NT$ 0';
         }
 
-        function renderPositionBanner() {
-            if (activePage !== 'futures') return;
+        function getActiveOpenPosition() {
+            if (activePage === 'stock') return stockOpenPosition;
+            if (activePage === 'futures') return futuresOpenPosition;
+            return equityOpenPosition;
+        }
 
-            if (openPosition) {
-                const sideText = openPosition.side === 'long' ? '買進做多' : '放空做空';
-                const badgeColor = openPosition.side === 'long' ? 'bg-rose-400 animate-pulse' : 'bg-emerald-400 animate-pulse';
+        function setActiveOpenPosition(pos) {
+            if (activePage === 'stock') stockOpenPosition = pos;
+            else if (activePage === 'futures') futuresOpenPosition = pos;
+            else equityOpenPosition = pos;
+        }
+
+        function getActiveTradesList() {
+            if (activePage === 'stock') return stockTrades;
+            if (activePage === 'futures') return futuresTrades;
+            return equityTrades;
+        }
+
+        function setActiveTradesList(list) {
+            if (activePage === 'stock') stockTrades = list;
+            else if (activePage === 'futures') futuresTrades = list;
+            else equityTrades = list;
+        }
+
+        function renderPositionBanner() {
+            const pos = getActiveOpenPosition();
+            if (pos) {
+                const sideText = pos.side === 'long' ? '買進做多' : '先賣放空';
+                const badgeColor = pos.side === 'long' ? 'bg-rose-400 animate-pulse' : 'bg-emerald-400 animate-pulse';
+                const unitText = activePage === 'futures'
+                    ? `${pos.session === 'day' ? '日盤' : '夜盤'}｜${sideText} ${pos.contracts} 口 @ ${pos.entryPrice.toLocaleString('en-US')}`
+                    : `${pos.symbol || (activePage === 'stock' ? '加權 ETF' : '個股')}｜${sideText} ${pos.contracts} 張 @ ${pos.entryPrice.toLocaleString('en-US')}`;
                 els.posDot.className = `w-2 h-2 rounded-full ${badgeColor}`;
-                els.posSummaryText.innerHTML = `持倉中（${openPosition.date}｜${openPosition.session === 'day' ? '日盤' : '夜盤'}）：<strong class="text-white">${sideText} ${openPosition.contracts} 口 @ ${openPosition.entryPrice.toLocaleString('en-US')}</strong>`;
+                els.posSummaryText.innerHTML = `持倉中（${pos.date}）：<strong class="text-white">${unitText}</strong>`;
                 els.btnCancelPosition.classList.remove('hidden');
             } else {
                 els.posDot.className = 'w-2 h-2 rounded-full bg-slate-500';
@@ -1010,15 +1156,31 @@
         }
 
         function applyPageUI(page) {
-            if (page === 'stock') {
-                els.btnPage00631L.setAttribute('aria-selected', 'true');
-                els.btnPageFutures.setAttribute('aria-selected', 'false');
-                els.btnPage00631L.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-amber-400/20 to-amber-500/15 text-amber-200 border border-amber-400/40 shadow-sm active:scale-95';
-                els.btnPageFutures.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95';
+            const inactiveTabClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95';
+            els.btnPage00631L.setAttribute('aria-selected', String(page === 'stock'));
+            els.btnPageFutures.setAttribute('aria-selected', String(page === 'futures'));
+            els.btnPageEquity.setAttribute('aria-selected', String(page === 'equity'));
+            els.btnPage00631L.className = page === 'stock'
+                ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-amber-400/20 to-amber-500/15 text-amber-200 border border-amber-400/40 shadow-sm active:scale-95'
+                : inactiveTabClass;
+            els.btnPageFutures.className = page === 'futures'
+                ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-indigo-500/25 to-blue-500/20 text-indigo-200 border border-indigo-400/40 shadow-sm active:scale-95'
+                : inactiveTabClass;
+            els.btnPageEquity.className = page === 'equity'
+                ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-blue-500/25 to-sky-500/20 text-sky-200 border border-sky-400/40 shadow-sm active:scale-95'
+                : inactiveTabClass;
 
+            if (!els.inputTradeDate.value) {
+                els.inputTradeDate.value = getTodayStr();
+            }
+
+            if (page === 'stock') {
+                const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
                 els.mainTitle.textContent = '加權指計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-amber-300 font-semibold">00631L 元大台灣50正2</span>（現股當沖雙向操作）';
-                els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>1. 大盤基礎點位';
+                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>（現股當沖雙向＋戰績紀錄）`;
+                els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>1. 大盤基礎點位與 ETF 張數';
+                els.stockSymbolBox.classList.remove('hidden');
+                els.equitySymbolBox.classList.add('hidden');
                 els.labelPrevHigh.textContent = '昨日最高點';
                 els.labelPrevLow.textContent = '昨日最低點';
                 els.inputPrevHigh.placeholder = '例如:42655.36';
@@ -1029,35 +1191,40 @@
                 els.resultHeading.textContent = '今日盤中點位';
                 els.centerAxisLabel.textContent = '今日開盤基準軸';
 
+                els.qtyUnitLabel.textContent = 'ETF 操作張數（1張=1000股）';
+                els.qtyUnitSub.textContent = '每 1 元價差 = NT$ 1,000 / 張';
+
                 els.futuresSessionBar.classList.add('hidden');
-                els.futuresContractsBox.classList.add('hidden');
-                els.futuresTradeControls.classList.add('hidden');
-                els.futuresPositionBanner.classList.add('hidden');
-                els.futuresJournalSection.classList.add('hidden');
+                els.futuresContractsBox.classList.remove('hidden');
+                els.tradeControlsBar.classList.remove('hidden');
+                els.positionBanner.classList.remove('hidden');
+                els.journalSection.classList.remove('hidden');
 
                 els.presetButtons00631L.classList.remove('hidden');
                 els.presetButtonsFutures.classList.add('hidden');
+                els.presetButtonsEquity.classList.add('hidden');
 
-                els.hintRedLine.textContent = '點擊複製';
-                els.hintYellowLine.textContent = '點擊複製';
-                els.hintPurpleLine.textContent = '點擊複製';
-                els.hintGreenLine.textContent = '點擊複製';
+                els.hintRedLine.textContent = '點擊登記買進';
+                els.hintYellowLine.textContent = '點擊空單停損';
+                els.hintPurpleLine.textContent = '點擊多單停損';
+                els.hintGreenLine.textContent = '點擊登記放空';
 
-                els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>當沖雙向紀律檢核';
+                els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>加權 ETF 當沖紀律檢核';
                 els.disciplineList00631L.classList.remove('hidden');
                 els.disciplineListFutures.classList.add('hidden');
+                els.disciplineListEquity.classList.add('hidden');
 
                 els.badgeRedLine.textContent = '紅線｜做多進場';
-                els.descRedLine.textContent = '大盤突破此價位 → 現股買進（做多）';
+                els.descRedLine.textContent = '大盤突破此點位 → 點擊登記 ETF 買進做多';
                 els.badgeYellowLine.textContent = '黃線｜空單防守';
-                els.descYellowLine.textContent = '大盤反彈漲破此價位 → 買進回補空單（停損）';
+                els.descYellowLine.textContent = '大盤反彈漲破此點位 → 點擊登記空單回補停損';
                 els.badgePurpleLine.textContent = '紫線｜多單防守';
-                els.descPurpleLine.textContent = '大盤反轉跌破此價位 → 賣出平倉多單（停損）';
+                els.descPurpleLine.textContent = '大盤反轉跌破此點位 → 點擊登記多單賣出停損';
                 els.badgeGreenLine.textContent = '綠線｜做空進場';
-                els.descGreenLine.textContent = '大盤跌破此價位 → 先賣後買放空（做空）';
+                els.descGreenLine.textContent = '大盤跌破此點位 → 點擊登記 ETF 先賣放空';
 
-                els.svgBullLabel.textContent = '▲ 現股買進 00631L';
-                els.svgBearLabel.textContent = '▼ 先賣放空 00631L';
+                els.svgBullLabel.textContent = `▲ 現股買進 ${etfName}`;
+                els.svgBearLabel.textContent = `▼ 先賣放空 ${etfName}`;
 
                 els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">昨日震幅超過 1,500 點！</span>屬於高波動極端盤，若門檻過寬可切換為 <span class="font-semibold text-white">積極 (0.35 / 0.15)</span> 縮窄進場距離。';
 
@@ -1065,31 +1232,35 @@
                 els.card1Sub.textContent = '進場至防守總停損';
                 els.card2Sub.textContent = '開盤至紅/綠線距離';
                 els.card3Sub.textContent = '開盤至黃/紫線距離';
-            } else {
-                els.btnPageFutures.setAttribute('aria-selected', 'true');
-                els.btnPage00631L.setAttribute('aria-selected', 'false');
-                els.btnPageFutures.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-indigo-500/25 to-blue-500/20 text-indigo-200 border border-indigo-400/40 shadow-sm active:scale-95';
-                els.btnPage00631L.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95';
 
+                els.journalHeading.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>加權 ETF 操作紀錄與整月戰績';
+                els.journalSubDesc.textContent = '大盤碰線時點擊紅／綠線登記 ETF 成交價，點擊紫／黃線或「放到收盤平倉」結算（可填手續費與證交稅），紀錄獨立保存於本機瀏覽器。';
+                els.thSessionOrSymbol.textContent = 'ETF 標的';
+                els.thQtyUnit.textContent = '張數';
+
+                renderPositionBanner();
+                renderJournalAndStats();
+            } else if (page === 'futures') {
                 els.mainTitle.textContent = '期貨微台計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>（雙向突破日夜盤＋操作戰績）';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>';
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>1. 微台基準點位與口數';
+                els.stockSymbolBox.classList.add('hidden');
+                els.equitySymbolBox.classList.add('hidden');
 
                 els.inputPrevHigh.placeholder = '例如：42541';
                 els.inputPrevLow.placeholder = '例如：41004';
+                els.qtyUnitLabel.textContent = '微台操作口數';
+                els.qtyUnitSub.textContent = '每點 10 元台幣';
 
                 els.futuresSessionBar.classList.remove('hidden');
                 els.futuresContractsBox.classList.remove('hidden');
-                els.futuresTradeControls.classList.remove('hidden');
-                els.futuresPositionBanner.classList.remove('hidden');
-                els.futuresJournalSection.classList.remove('hidden');
-
-                if (!els.inputTradeDate.value) {
-                    els.inputTradeDate.value = getTodayStr();
-                }
+                els.tradeControlsBar.classList.remove('hidden');
+                els.positionBanner.classList.remove('hidden');
+                els.journalSection.classList.remove('hidden');
 
                 els.presetButtons00631L.classList.add('hidden');
                 els.presetButtonsFutures.classList.remove('hidden');
+                els.presetButtonsEquity.classList.add('hidden');
 
                 els.hintRedLine.textContent = '點擊登記買進';
                 els.hintYellowLine.textContent = '點擊空單停損';
@@ -1099,6 +1270,7 @@
                 els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>微台期日夜盤風控紀律';
                 els.disciplineList00631L.classList.add('hidden');
                 els.disciplineListFutures.classList.remove('hidden');
+                els.disciplineListEquity.classList.add('hidden');
 
                 els.badgeRedLine.textContent = '紅線｜買進做多';
                 els.descRedLine.textContent = '點擊跳窗填寫買進點位 → 建立多單持倉';
@@ -1119,7 +1291,76 @@
 
                 els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">震幅超過 1,500 點！</span>屬於高波動極端盤，請留意單筆停損台幣金額與口數控管。';
 
+                els.journalHeading.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>期貨微台操作紀錄與整月戰績';
+                els.journalSubDesc.textContent = '點擊紅線／綠線登記進場，點擊紫線／黃線或「放到收盤平倉」輸入點位結算，紀錄自動保存於本機瀏覽器。';
+                els.thSessionOrSymbol.textContent = '時段';
+                els.thQtyUnit.textContent = '口數';
+
                 applySessionUI(activeSession);
+                renderPositionBanner();
+                renderJournalAndStats();
+            } else {
+                els.mainTitle.textContent = '個股當沖計算';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-sky-300 font-semibold">台股個股現股當沖</span>';
+                els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-sky-400"></span>1. 個股基礎價位與張數';
+                els.stockSymbolBox.classList.add('hidden');
+                els.equitySymbolBox.classList.remove('hidden');
+
+                els.labelPrevHigh.textContent = '昨日最高價';
+                els.labelPrevLow.textContent = '昨日最低價';
+                els.inputPrevHigh.placeholder = '例如：1055';
+                els.inputPrevLow.placeholder = '例如：1025';
+                els.labelOpen.textContent = '今日個股開盤價';
+                els.inputOpen.placeholder = '請輸入今日 09:00 個股開盤價...';
+                els.labelRangeTitle.textContent = '昨日個股振幅：';
+                els.resultHeading.textContent = '今日個股關鍵價位';
+                els.centerAxisLabel.textContent = '個股開盤基準軸';
+
+                els.qtyUnitLabel.textContent = '操作張數（1張=1000股）';
+                els.qtyUnitSub.textContent = '每 1 元價差 = NT$ 1,000 / 張';
+
+                els.futuresSessionBar.classList.add('hidden');
+                els.futuresContractsBox.classList.remove('hidden');
+                els.tradeControlsBar.classList.remove('hidden');
+                els.positionBanner.classList.remove('hidden');
+                els.journalSection.classList.remove('hidden');
+
+                els.presetButtons00631L.classList.add('hidden');
+                els.presetButtonsFutures.classList.add('hidden');
+                els.presetButtonsEquity.classList.remove('hidden');
+
+                els.hintRedLine.textContent = '點擊登記買進';
+                els.hintYellowLine.textContent = '點擊空單停損';
+                els.hintPurpleLine.textContent = '點擊多單停損';
+                els.hintGreenLine.textContent = '點擊登記放空';
+
+                els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>個股現股當沖風控紀律';
+                els.disciplineList00631L.classList.add('hidden');
+                els.disciplineListFutures.classList.add('hidden');
+                els.disciplineListEquity.classList.remove('hidden');
+
+                els.badgeRedLine.textContent = '紅線｜現股買進做多';
+                els.descRedLine.textContent = '點擊跳窗填寫買進成交價與張數 → 建立多單';
+                els.badgeYellowLine.textContent = '黃線｜空單回補停損';
+                els.descYellowLine.textContent = '點擊跳窗填寫回補停損價 → 自動算損益';
+                els.badgePurpleLine.textContent = '紫線｜多單賣出停損';
+                els.descPurpleLine.textContent = '點擊跳窗填寫賣出停損價 → 自動算損益';
+                els.badgeGreenLine.textContent = '綠線｜先賣後買放空';
+                els.descGreenLine.textContent = '點擊跳窗填寫放空成交價與張數 → 建立空單';
+
+                els.svgBullLabel.textContent = '▲ 現股買進做多';
+                els.svgBearLabel.textContent = '▼ 先賣後買放空';
+
+                els.card1Label.textContent = '預估最大停損金額';
+                els.card1Sub.textContent = '進場至防守 (1000元/元/張)';
+                els.card2Sub.textContent = '開盤至紅/綠線價差';
+                els.card3Sub.textContent = '開盤至黃/紫線價差';
+
+                els.journalHeading.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-sky-400"></span>個股當沖操作紀錄與整月戰績';
+                els.journalSubDesc.textContent = '點擊紅線／綠線登記進場，點擊紫線／黃線或「放到收盤平倉」輸入出場價結算（可填手續費與證交稅），紀錄獨立保存於本機瀏覽器。';
+                els.thSessionOrSymbol.textContent = '個股標的';
+                els.thQtyUnit.textContent = '張數';
+
                 renderPositionBanner();
                 renderJournalAndStats();
             }
@@ -1163,7 +1404,12 @@
             applyPageUI(page);
             loadStateToInputs(getCurrentStateKey());
             calculateAndRender();
-            showToast(page === 'stock' ? '已切換至：現貨加權 (00631L)' : '已切換至：期貨微台 (TMF)');
+            const toastText = page === 'stock'
+                ? '已切換至：現貨加權（加權 ETF）'
+                : page === 'futures'
+                    ? '已切換至：期貨微台 (TMF)'
+                    : '已切換至：個股當沖';
+            showToast(toastText);
         }
 
         function applyFuturesSession(session, showNotice = true) {
@@ -1186,40 +1432,20 @@
             }
         }
 
-        // 點擊四條線卡片行為：現貨複製點位；期貨跳出對應買進/做空/停損彈窗
         window.handleLineClick = function(lineType) {
-            if (activePage !== 'futures') {
-                const map = {
-                    red: ['redLineVal', '紅線'],
-                    yellow: ['yellowLineVal', '黃線'],
-                    purple: ['purpleLineVal', '紫線'],
-                    green: ['greenLineVal', '綠線']
-                };
-                const item = map[lineType];
-                if (item) copySinglePrice(item[0], item[1]);
-                return;
-            }
-
+            const pos = getActiveOpenPosition();
             if (lineType === 'red') {
-                openTradeModal('entry', {
-                    side: 'long',
-                    entryPrice: parseCleanPrice(els.redLineVal.textContent)
-                });
+                openTradeModal('entry', { side: 'long' });
             } else if (lineType === 'green') {
-                openTradeModal('entry', {
-                    side: 'short',
-                    entryPrice: parseCleanPrice(els.greenLineVal.textContent)
-                });
+                openTradeModal('entry', { side: 'short' });
             } else if (lineType === 'purple') {
                 openTradeModal('exit', {
-                    side: openPosition ? openPosition.side : 'long',
-                    exitPrice: parseCleanPrice(els.purpleLineVal.textContent),
+                    side: pos ? pos.side : 'long',
                     reason: '多單停損（紫線）'
                 });
             } else if (lineType === 'yellow') {
                 openTradeModal('exit', {
-                    side: openPosition ? openPosition.side : 'short',
-                    exitPrice: parseCleanPrice(els.yellowLineVal.textContent),
+                    side: pos ? pos.side : 'short',
                     reason: '空單停損（黃線）'
                 });
             }
@@ -1227,19 +1453,46 @@
 
         function openTradeModal(mode, preset = {}) {
             modalMode = mode;
-            const currentContracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+            const isFutures = activePage === 'futures';
+            const isEquity = activePage === 'equity';
+            const isStock = activePage === 'stock';
+            const pos = getActiveOpenPosition();
+            const currentQty = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
             const selectedDate = els.inputTradeDate.value || getTodayStr();
 
             els.modalTradeDate.value = preset.date || selectedDate;
-            els.modalContracts.value = String(preset.contracts || (openPosition ? openPosition.contracts : currentContracts));
+            els.modalContracts.value = String(preset.contracts || (pos ? pos.contracts : currentQty));
+            els.modalQtyLabel.textContent = isFutures ? '操作口數' : '操作張數（1張=1000股）';
+            els.modalFee.value = '';
+
+            if (isEquity || isStock) {
+                els.modalSymbolGroup.classList.remove('hidden');
+                els.modalFeeGroup.classList.remove('hidden');
+                els.modalSymbolLabel.textContent = isStock ? '加權 ETF 代號／名稱' : '個股代號／名稱';
+                els.modalSymbol.placeholder = isStock ? '例如：00631L 或 0050' : '例如：2330 台積電';
+                const defaultSym = isStock
+                    ? els.inputStockSymbol.value.trim()
+                    : els.inputEquitySymbol.value.trim();
+                els.modalSymbol.value = pos ? (pos.symbol || defaultSym) : defaultSym;
+                els.modalSymbol.disabled = Boolean(mode === 'exit' && pos);
+            } else {
+                els.modalSymbolGroup.classList.add('hidden');
+                els.modalFeeGroup.classList.add('hidden');
+            }
 
             if (mode === 'entry') {
                 const side = preset.side || 'long';
                 els.modalSide.value = side;
                 els.modalSide.disabled = false;
                 els.modalTitle.textContent = side === 'long' ? '買進做多（紅線進場）' : '放空做空（綠線進場）';
-                els.modalSubtitle.textContent = '建立持倉或直接記錄當筆完整平倉損益';
-                els.modalEntryLabel.textContent = side === 'long' ? '買進點位' : '放空點位';
+                els.modalSubtitle.textContent = isFutures
+                    ? '微台期（TMF）每點 NT$ 10'
+                    : isStock
+                        ? `加權 ETF 現股當沖（1 張 = 1,000 股，依大盤${side === 'long' ? '突破紅線' : '跌破綠線'}訊號進場）`
+                        : '個股現股當沖（1 張 = 1,000 股）';
+                els.modalEntryLabel.textContent = isFutures
+                    ? (side === 'long' ? '買進點位' : '放空點位')
+                    : (side === 'long' ? '買進成交價' : '放空成交價');
                 els.modalEntryPrice.value = preset.entryPrice || '';
                 els.modalEntryPrice.disabled = false;
 
@@ -1247,43 +1500,53 @@
                 els.modalDirectClose.checked = false;
                 els.modalExitGroup.classList.add('hidden');
                 els.modalExitPrice.value = '';
-                els.modalExitReason.value = side === 'long' ? '放到收盤平倉' : '放到收盤平倉';
-                els.modalHintText.textContent = '填寫成交點位後會先存為「目前持倉」；若這筆單已經平倉，可勾選下方直接輸入出場點位算損益。';
+                els.modalExitReason.value = '放到收盤平倉';
+                els.modalHintText.textContent = isFutures
+                    ? '填寫成交點位後會先存為「目前持倉」；若這筆單已經平倉，可勾選下方直接輸入出場點位算損益。'
+                    : '填寫 ETF 或個股實際成交價後會先存為「目前持倉」；若已完成沖銷，可勾選下方直接輸入出場價與手續費／證交稅算損益。';
                 els.btnSubmitModal.textContent = '確認進場';
             } else if (mode === 'exit') {
-                const side = openPosition ? openPosition.side : (preset.side || 'long');
+                const side = pos ? pos.side : (preset.side || 'long');
                 els.modalSide.value = side;
-                els.modalSide.disabled = Boolean(openPosition);
+                els.modalSide.disabled = Boolean(pos);
                 els.modalTitle.textContent = preset.reason || '平倉／停損結算';
-                els.modalSubtitle.textContent = openPosition
-                    ? `結算持倉：${side === 'long' ? '做多' : '做空'} ${openPosition.contracts} 口 @ ${openPosition.entryPrice}`
-                    : '請填寫進場與出場點位計算損益';
+                els.modalSubtitle.textContent = pos
+                    ? `結算持倉：${!isFutures ? (pos.symbol || '未填代號') + ' ' : ''}${side === 'long' ? '做多' : '做空'} ${pos.contracts} ${isFutures ? '口' : '張'} @ ${pos.entryPrice}`
+                    : '請填寫進場與出場價位計算損益';
 
-                els.modalEntryLabel.textContent = side === 'long' ? '原買進點位' : '原放空點位';
-                els.modalEntryPrice.value = openPosition ? String(openPosition.entryPrice) : (preset.entryPrice || '');
-                els.modalEntryPrice.disabled = Boolean(openPosition);
+                els.modalEntryLabel.textContent = isFutures
+                    ? (side === 'long' ? '原買進點位' : '原放空點位')
+                    : (side === 'long' ? '原買進成交價' : '原放空成交價');
+                els.modalEntryPrice.value = pos ? String(pos.entryPrice) : (preset.entryPrice || '');
+                els.modalEntryPrice.disabled = Boolean(pos);
 
                 els.modalDirectCloseLabel.classList.add('hidden');
                 els.modalDirectClose.checked = true;
                 els.modalExitGroup.classList.remove('hidden');
-                els.modalExitLabel.textContent = preset.reason && preset.reason.includes('收盤') ? '收盤平倉點位' : '停損／出場點位';
+                els.modalExitLabel.textContent = preset.reason && preset.reason.includes('收盤')
+                    ? (isFutures ? '收盤平倉點位' : '收盤平倉成交價')
+                    : (isFutures ? '停損／出場點位' : '停損／出場成交價');
                 els.modalExitPrice.value = preset.exitPrice || '';
                 els.modalExitReason.value = preset.reason || '放到收盤平倉';
-                els.modalHintText.textContent = '輸入出場或收盤點位後，系統將自動依做多／做空方向與口數計算損益並寫入下方紀錄。';
+                els.modalHintText.textContent = '輸入出場或收盤價位（及手續費／證交稅）後，系統將自動計算淨損益並寫入下方戰績紀錄。';
                 els.btnSubmitModal.textContent = '確認結算並存檔';
             } else {
                 els.modalSide.value = preset.side || 'long';
                 els.modalSide.disabled = false;
                 els.modalTitle.textContent = '手動補登完成交易';
-                els.modalSubtitle.textContent = '直接輸入日期、方向、進出場點位與口數';
-                els.modalEntryLabel.textContent = '進場點位';
+                els.modalSubtitle.textContent = isFutures
+                    ? '直接輸入日期、方向、進出場點位與口數'
+                    : isStock
+                        ? '直接輸入 ETF 代號、日期、方向、進出場價、張數與手續費／證交稅'
+                        : '直接輸入個股標的、日期、方向、進出場價、張數與手續費／證交稅';
+                els.modalEntryLabel.textContent = isFutures ? '進場點位' : '進場成交價';
                 els.modalEntryPrice.value = preset.entryPrice || '';
                 els.modalEntryPrice.disabled = false;
 
                 els.modalDirectCloseLabel.classList.add('hidden');
                 els.modalDirectClose.checked = true;
                 els.modalExitGroup.classList.remove('hidden');
-                els.modalExitLabel.textContent = '出場／收盤點位';
+                els.modalExitLabel.textContent = isFutures ? '出場／收盤點位' : '出場／收盤成交價';
                 els.modalExitPrice.value = preset.exitPrice || '';
                 els.modalExitReason.value = '放到收盤平倉';
                 els.modalHintText.textContent = '補登歷史交易後，系統會自動納入整月戰績統計。';
@@ -1309,7 +1572,8 @@
             const side = els.modalSide.value;
             const entry = parseFloat(els.modalEntryPrice.value);
             const exit = parseFloat(els.modalExitPrice.value);
-            const contracts = Math.max(1, parseInt(els.modalContracts.value, 10) || 1);
+            const qty = Math.max(1, parseInt(els.modalContracts.value, 10) || 1);
+            const fee = activePage !== 'futures' ? Math.max(0, parseFloat(els.modalFee.value) || 0) : 0;
 
             if (isNaN(entry) || isNaN(exit)) {
                 els.modalPreviewPnl.textContent = '--';
@@ -1317,9 +1581,11 @@
                 return;
             }
 
-            const { pts, ntd } = calcFuturesPnl(side, entry, exit, contracts);
-            const ptsSign = pts > 0 ? `+${pts.toFixed(1)}` : pts.toFixed(1);
-            els.modalPreviewPnl.textContent = `${formatNtdWithSign(ntd)} (${ptsSign} 點)`;
+            const { diff, ntd } = calcTradePnl(activePage, side, entry, exit, qty, fee);
+            const unitSuffix = activePage === 'futures'
+                ? `${diff > 0 ? '+' + diff.toFixed(1) : diff.toFixed(1)} 點`
+                : `${diff > 0 ? '+' + diff.toFixed(2) : diff.toFixed(2)} 元`;
+            els.modalPreviewPnl.textContent = `${formatNtdWithSign(ntd)} (${unitSuffix})`;
 
             if (ntd > 0) {
                 els.modalPreviewPnl.className = 'font-mono text-sm font-bold text-rose-400';
@@ -1332,62 +1598,76 @@
 
         function handleTradeFormSubmit(e) {
             e.preventDefault();
+            const isFutures = activePage === 'futures';
             const tradeDate = els.modalTradeDate.value || getTodayStr();
             const side = els.modalSide.value;
             const entryPrice = parseFloat(els.modalEntryPrice.value);
-            const contracts = Math.max(1, parseInt(els.modalContracts.value, 10) || 1);
+            const qty = Math.max(1, parseInt(els.modalContracts.value, 10) || 1);
+            const symbol = !isFutures
+                ? (els.modalSymbol.value.trim() || '未填代號')
+                : '';
             const isDirectClose = modalMode === 'exit' || modalMode === 'manual' || els.modalDirectClose.checked;
 
             if (isNaN(entryPrice) || entryPrice <= 0) {
-                showToast('請輸入有效的進場點位');
+                showToast('請輸入有效的進場價位');
                 return;
             }
 
             if (!isDirectClose) {
-                openPosition = {
+                setActiveOpenPosition({
                     id: String(Date.now()),
                     date: tradeDate,
                     session: activeSession,
+                    symbol,
                     side,
                     entryPrice,
-                    contracts
-                };
-                saveTradesToStorage();
+                    contracts: qty
+                });
+                saveAllStorage();
                 renderPositionBanner();
                 closeTradeModal();
-                showToast(`已登記${side === 'long' ? '買進做多' : '放空做空'} ${contracts} 口 @ ${entryPrice}`);
+                const unitWord = isFutures ? '口' : '張';
+                showToast(`已登記${side === 'long' ? '買進做多' : '放空做空'} ${qty} ${unitWord} @ ${entryPrice}`);
                 return;
             }
 
             const exitPrice = parseFloat(els.modalExitPrice.value);
             if (isNaN(exitPrice) || exitPrice <= 0) {
-                showToast('請輸入有效的出場或收盤點位');
+                showToast('請輸入有效的出場或收盤價位');
                 return;
             }
 
+            const fee = !isFutures ? Math.max(0, parseFloat(els.modalFee.value) || 0) : 0;
             const reason = els.modalExitReason.value || '放到收盤平倉';
-            const { pts, ntd } = calcFuturesPnl(side, entryPrice, exitPrice, contracts);
+            const { diff, ntd } = calcTradePnl(activePage, side, entryPrice, exitPrice, qty, fee);
             const monthKey = tradeDate.slice(0, 7);
+            const pos = getActiveOpenPosition();
 
-            futuresTrades.unshift({
+            const newRecord = {
                 id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                 date: tradeDate,
                 month: monthKey,
-                session: openPosition ? openPosition.session : activeSession,
+                session: pos ? pos.session : activeSession,
+                symbol: pos && pos.symbol ? pos.symbol : symbol,
                 side,
                 entryPrice,
                 exitPrice,
-                contracts,
+                contracts: qty,
+                fee,
                 reason,
-                pts,
+                pts: diff,
                 ntd
-            });
+            };
 
-            if (modalMode === 'exit' && openPosition) {
-                openPosition = null;
+            const currentList = getActiveTradesList();
+            currentList.unshift(newRecord);
+            setActiveTradesList(currentList);
+
+            if (modalMode === 'exit' && pos) {
+                setActiveOpenPosition(null);
             }
 
-            saveTradesToStorage();
+            saveAllStorage();
             renderPositionBanner();
             renderJournalAndStats(monthKey);
             closeTradeModal();
@@ -1395,7 +1675,11 @@
         }
 
         function renderJournalAndStats(preferredMonth = null) {
-            const monthsSet = new Set(futuresTrades.map(t => t.month).filter(Boolean));
+            const isFutures = activePage === 'futures';
+            const isStock = activePage === 'stock';
+            const list = getActiveTradesList();
+
+            const monthsSet = new Set(list.map(t => t.month).filter(Boolean));
             const currentMonth = getTodayStr().slice(0, 7);
             monthsSet.add(currentMonth);
             const sortedMonths = Array.from(monthsSet).sort().reverse();
@@ -1413,8 +1697,8 @@
 
             const selectedFilter = els.monthFilterSelect.value;
             const filtered = selectedFilter === 'ALL'
-                ? futuresTrades
-                : futuresTrades.filter(t => t.month === selectedFilter);
+                ? list
+                : list.filter(t => t.month === selectedFilter);
 
             let totalNtd = 0;
             let totalPts = 0;
@@ -1448,8 +1732,14 @@
                     ? 'font-mono text-lg sm:text-xl font-bold text-emerald-400'
                     : 'font-mono text-lg sm:text-xl font-bold text-slate-200';
 
-            const ptsSign = totalPts > 0 ? `+${totalPts.toFixed(1)}` : totalPts.toFixed(1);
-            els.statMonthPts.textContent = `累計 ${ptsSign} 點`;
+            if (!isFutures) {
+                const diffSign = totalPts > 0 ? `+${totalPts.toFixed(2)}` : totalPts.toFixed(2);
+                els.statMonthPts.textContent = `累計價差 ${diffSign} 元`;
+            } else {
+                const ptsSign = totalPts > 0 ? `+${totalPts.toFixed(1)}` : totalPts.toFixed(1);
+                els.statMonthPts.textContent = `累計 ${ptsSign} 點`;
+            }
+
             els.statMonthCount.textContent = `${count} 筆`;
             els.statMonthWinRate.textContent = `${winRate}%`;
             els.statMonthRecord.textContent = `${winCount} 勝 ${lossCount} 負 ${flatCount} 平`;
@@ -1468,21 +1758,27 @@
                 const sideBadge = item.side === 'long'
                     ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">買進做多</span>'
                     : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">放空做空</span>';
-                const sessionLabel = item.session === 'night' ? '夜盤' : '日盤';
+                const symClass = isStock ? 'text-amber-300' : 'text-sky-300';
+                const secondCol = !isFutures
+                    ? `<span class="font-semibold ${symClass}">${escapeHtml(item.symbol || '未填代號')}</span>`
+                    : (item.session === 'night' ? '夜盤' : '日盤');
                 const pnlColor = item.ntd > 0 ? 'text-rose-400' : item.ntd < 0 ? 'text-emerald-400' : 'text-slate-300';
-                const itemPtsSign = item.pts > 0 ? `+${Number(item.pts).toFixed(1)}` : Number(item.pts).toFixed(1);
+                const itemDiffSign = !isFutures
+                    ? (item.pts > 0 ? `+${Number(item.pts).toFixed(2)}` : Number(item.pts).toFixed(2))
+                    : (item.pts > 0 ? `+${Number(item.pts).toFixed(1)}` : Number(item.pts).toFixed(1));
+                const feeNote = item.fee && Number(item.fee) > 0 ? `<span class="block text-[10px] text-slate-500">扣稅費 ${Number(item.fee).toLocaleString()}</span>` : '';
 
                 return `
                     <tr class="hover:bg-slate-900/50 transition">
                         <td class="py-3 px-3.5 font-mono text-slate-200 whitespace-nowrap">${item.date}</td>
-                        <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${sessionLabel}</td>
+                        <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${secondCol}</td>
                         <td class="py-3 px-3.5 whitespace-nowrap">${sideBadge}</td>
                         <td class="py-3 px-3.5 font-mono text-right text-slate-200">${Number(item.entryPrice).toLocaleString('en-US')}</td>
                         <td class="py-3 px-3.5 font-mono text-right text-slate-200">${Number(item.exitPrice).toLocaleString('en-US')}</td>
                         <td class="py-3 px-3.5 font-mono text-center text-slate-300">${item.contracts}</td>
                         <td class="py-3 px-3.5 text-slate-300 whitespace-nowrap">${item.reason}</td>
                         <td class="py-3 px-3.5 font-mono text-right font-bold whitespace-nowrap ${pnlColor}">
-                            ${formatNtdWithSign(Number(item.ntd))} <span class="text-[11px] opacity-80">(${itemPtsSign})</span>
+                            ${formatNtdWithSign(Number(item.ntd))} <span class="text-[11px] opacity-80">(${itemDiffSign})</span>${feeNote}
                         </td>
                         <td class="py-3 px-3.5 text-center whitespace-nowrap">
                             <button type="button" onclick="deleteTradeRecord('${item.id}')" class="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] transition">
@@ -1494,9 +1790,18 @@
             }).join('');
         }
 
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
         window.deleteTradeRecord = function(id) {
-            futuresTrades = futuresTrades.filter(t => t.id !== id);
-            saveTradesToStorage();
+            const nextList = getActiveTradesList().filter(t => t.id !== id);
+            setActiveTradesList(nextList);
+            saveAllStorage();
             renderJournalAndStats();
             showToast('已刪除該筆紀錄');
         };
@@ -1526,6 +1831,13 @@
         function calculateAndRender() {
             saveCurrentState();
 
+            if (activePage === 'stock') {
+                const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
+                els.subTitleDesc.innerHTML = `以大盤計算，專攻標的：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
+                els.svgBullLabel.textContent = `▲ 現股買進 ${etfName}`;
+                els.svgBearLabel.textContent = `▼ 先賣放空 ${etfName}`;
+            }
+
             const rawHighVal = els.inputPrevHigh.value.trim();
             const rawLowVal = els.inputPrevLow.value.trim();
             const rawOpenVal = els.inputOpen.value.trim();
@@ -1533,11 +1845,7 @@
             const prevHigh = parseFloat(rawHighVal);
             const prevLow = parseFloat(rawLowVal);
             const openPrice = parseFloat(rawOpenVal);
-            const contracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
-
-            if (els.per100PtsNtd) {
-                els.per100PtsNtd.textContent = `NT$ ${(contracts * 1000).toLocaleString()}`;
-            }
+            const qty = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
 
             const k1 = parseFloat(els.inputK1.value) || 0;
             const k2 = parseFloat(els.inputK2.value) || 0;
@@ -1555,9 +1863,11 @@
                 } else {
                     els.rangeErrorWarning.classList.add('hidden');
                     rawRange = prevHigh - prevLow;
-                    els.displayRawRange.textContent = `${formatNumber(rawRange)} 點`;
+                    els.displayRawRange.textContent = activePage === 'equity'
+                        ? `${formatNumber(rawRange)} 元`
+                        : `${formatNumber(rawRange)} 點`;
 
-                    if (rawRange > 1500) {
+                    if (activePage !== 'equity' && rawRange > 1500) {
                         els.extremeWarning.classList.remove('hidden');
                     } else {
                         els.extremeWarning.classList.add('hidden');
@@ -1574,13 +1884,16 @@
                 if (!isNaN(rawRange)) {
                     const bDist = rawRange * k1;
                     const sDist = rawRange * k2;
-                    const totalStopPts = bDist + sDist;
+                    const totalStopDist = bDist + sDist;
 
                     if (activePage === 'futures') {
-                        const maxLossNtd = Math.round(totalStopPts * 10 * contracts);
+                        const maxLossNtd = Math.round(totalStopDist * 10 * qty);
+                        els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
+                    } else if (activePage === 'equity') {
+                        const maxLossNtd = Math.round(totalStopDist * 1000 * qty);
                         els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
                     } else {
-                        els.summaryEffectiveRange.textContent = `${Math.round(totalStopPts)} 點`;
+                        els.summaryEffectiveRange.textContent = `${Math.round(totalStopDist)} 點`;
                     }
                     els.summaryBreakoutDist.textContent = `+${formatNumber(bDist)}`;
                     els.summaryStopDist.textContent = `±${formatNumber(sDist)}`;
@@ -1593,17 +1906,23 @@
             const totalStopFromEntry = breakoutDist + stopDist;
 
             if (activePage === 'futures') {
-                const maxLossNtd = Math.round(totalStopFromEntry * 10 * contracts);
+                const maxLossNtd = Math.round(totalStopFromEntry * 10 * qty);
                 els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
                 els.summaryBreakoutDist.textContent = `+${Math.round(breakoutDist).toLocaleString()} 點`;
                 els.summaryStopDist.textContent = `±${Math.round(stopDist).toLocaleString()} 點`;
+                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
+            } else if (activePage === 'equity') {
+                const maxLossNtd = Math.round(totalStopFromEntry * 1000 * qty);
+                els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
+                els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)} 元`;
+                els.summaryStopDist.textContent = `±${formatNumber(stopDist)} 元`;
+                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${formatNumber(totalStopFromEntry)} 元` : '--';
             } else {
                 els.summaryEffectiveRange.textContent = `${Math.round(totalStopFromEntry)} 點`;
                 els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)}`;
                 els.summaryStopDist.textContent = `±${formatNumber(stopDist)}`;
+                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
             }
-
-            els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
 
             const redLine = openPrice + breakoutDist;
             const yellowLine = openPrice + stopDist;
@@ -1616,19 +1935,25 @@
                 els.centerOpenVal.textContent = Math.round(openPrice).toLocaleString('en-US');
                 els.purpleLineVal.textContent = Math.round(purpleLine).toLocaleString('en-US');
                 els.greenLineVal.textContent = Math.round(greenLine).toLocaleString('en-US');
+
+                els.svgTextRed.textContent = Math.round(redLine).toLocaleString();
+                els.svgTextYellow.textContent = Math.round(yellowLine).toLocaleString();
+                els.svgTextOpen.textContent = `開 ${Math.round(openPrice).toLocaleString()}`;
+                els.svgTextPurple.textContent = Math.round(purpleLine).toLocaleString();
+                els.svgTextGreen.textContent = Math.round(greenLine).toLocaleString();
             } else {
                 els.redLineVal.textContent = formatNumber(redLine);
                 els.yellowLineVal.textContent = formatNumber(yellowLine);
                 els.centerOpenVal.textContent = formatNumber(openPrice);
                 els.purpleLineVal.textContent = formatNumber(purpleLine);
                 els.greenLineVal.textContent = formatNumber(greenLine);
-            }
 
-            els.svgTextRed.textContent = Math.round(redLine).toLocaleString();
-            els.svgTextYellow.textContent = Math.round(yellowLine).toLocaleString();
-            els.svgTextOpen.textContent = `開 ${Math.round(openPrice).toLocaleString()}`;
-            els.svgTextPurple.textContent = Math.round(purpleLine).toLocaleString();
-            els.svgTextGreen.textContent = Math.round(greenLine).toLocaleString();
+                els.svgTextRed.textContent = formatNumber(redLine);
+                els.svgTextYellow.textContent = formatNumber(yellowLine);
+                els.svgTextOpen.textContent = `開 ${formatNumber(openPrice)}`;
+                els.svgTextPurple.textContent = formatNumber(purpleLine);
+                els.svgTextGreen.textContent = formatNumber(greenLine);
+            }
 
             els.statusIndicator.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-400/10 text-amber-200 border border-amber-400/30';
             els.statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse';
@@ -1672,24 +1997,15 @@
             document.body.removeChild(textArea);
         }
 
-        window.copySinglePrice = function(elementId, labelName) {
-            const rawText = document.getElementById(elementId).textContent;
-            if (!rawText || rawText === '--') {
-                showToast('尚未計算出點位，請先輸入基礎數據');
-                return;
-            }
-            const cleanNumber = rawText.replace(/,/g, '');
-            copyTextToClipboard(cleanNumber, `已複製 ${labelName}：${cleanNumber}`);
-        };
-
         function initEvents() {
             els.btnPage00631L.addEventListener('click', () => switchStrategyPage('stock'));
             els.btnPageFutures.addEventListener('click', () => switchStrategyPage('futures'));
+            els.btnPageEquity.addEventListener('click', () => switchStrategyPage('equity'));
 
             els.btnSessionDay.addEventListener('click', () => applyFuturesSession('day', true));
             els.btnSessionNight.addEventListener('click', () => applyFuturesSession('night', true));
 
-            const inputs = [els.inputOpen, els.inputPrevHigh, els.inputPrevLow, els.inputContracts];
+            const inputs = [els.inputStockSymbol, els.inputEquitySymbol, els.inputOpen, els.inputPrevHigh, els.inputPrevLow, els.inputContracts];
             inputs.forEach(input => {
                 input.addEventListener('input', calculateAndRender);
             });
@@ -1703,21 +2019,21 @@
             });
             els.btnIncContracts.addEventListener('click', () => {
                 const current = parseInt(els.inputContracts.value, 10) || 1;
-                els.inputContracts.value = Math.min(100, current + 1);
+                els.inputContracts.value = Math.min(999, current + 1);
                 calculateAndRender();
             });
 
-            // 放到收盤平倉按鈕
             els.btnCloseAtMarketEnd.addEventListener('click', () => {
+                const pos = getActiveOpenPosition();
                 openTradeModal('exit', {
-                    side: openPosition ? openPosition.side : 'long',
+                    side: pos ? pos.side : 'long',
                     reason: '放到收盤平倉'
                 });
             });
 
             els.btnCancelPosition.addEventListener('click', () => {
-                openPosition = null;
-                saveTradesToStorage();
+                setActiveOpenPosition(null);
+                saveAllStorage();
                 renderPositionBanner();
                 showToast('已取消目前持倉');
             });
@@ -1732,18 +2048,18 @@
 
             els.btnClearMonthTrades.addEventListener('click', () => {
                 const sel = els.monthFilterSelect.value;
+                const currentList = getActiveTradesList();
                 if (sel === 'ALL') {
-                    futuresTrades = [];
-                    showToast('已清除所有期貨交易紀錄');
+                    setActiveTradesList([]);
+                    showToast('已清除所有交易紀錄');
                 } else {
-                    futuresTrades = futuresTrades.filter(t => t.month !== sel);
+                    setActiveTradesList(currentList.filter(t => t.month !== sel));
                     showToast(`已清除 ${sel} 月份交易紀錄`);
                 }
-                saveTradesToStorage();
+                saveAllStorage();
                 renderJournalAndStats();
             });
 
-            // 彈窗事件
             els.btnCloseModal.addEventListener('click', closeTradeModal);
             els.btnCancelModal.addEventListener('click', closeTradeModal);
             els.tradeModal.addEventListener('click', (e) => {
@@ -1757,7 +2073,7 @@
                 }
                 updateModalPreviewPnl();
             });
-            [els.modalSide, els.modalEntryPrice, els.modalExitPrice, els.modalContracts].forEach(el => {
+            [els.modalSide, els.modalEntryPrice, els.modalExitPrice, els.modalContracts, els.modalFee].forEach(el => {
                 el.addEventListener('input', updateModalPreviewPnl);
                 el.addEventListener('change', updateModalPreviewPnl);
             });
@@ -1784,47 +2100,44 @@
             document.querySelectorAll('.preset-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const label = btn.getAttribute('data-label');
-                    if (label === '日盤黃金') {
-                        els.inputK1.value = '0.35';
-                        els.sliderK1.value = '0.35';
-                        els.inputK2.value = '0.25';
-                        els.sliderK2.value = '0.25';
-                        els.k1MidHint.textContent = '0.35 (日盤預設)';
-                        els.k2MidHint.textContent = '0.25 (扛洗盤)';
-                        calculateAndRender();
-                        showToast('已套用日盤係數 (0.35 / 0.25)');
-                        return;
-                    }
-                    if (label === '夜盤防洗盤') {
-                        els.inputK1.value = '0.42';
-                        els.sliderK1.value = '0.42';
-                        els.inputK2.value = '0.28';
-                        els.sliderK2.value = '0.28';
-                        els.k1MidHint.textContent = '0.42 (夜盤預設)';
-                        els.k2MidHint.textContent = '0.28 (防美股插針)';
-                        calculateAndRender();
-                        showToast('已套用夜盤係數 (0.42 / 0.28)');
-                        return;
-                    }
                     const k1 = btn.getAttribute('data-k1');
                     const k2 = btn.getAttribute('data-k2');
                     els.inputK1.value = k1;
                     els.sliderK1.value = k1;
                     els.inputK2.value = k2;
                     els.sliderK2.value = k2;
-                    if (label === '穩健') {
+
+                    if (label === '日盤黃金') {
+                        els.k1MidHint.textContent = '0.35 (日盤預設)';
+                        els.k2MidHint.textContent = '0.25 (扛洗盤)';
+                    } else if (label === '夜盤防洗盤') {
+                        els.k1MidHint.textContent = '0.42 (夜盤預設)';
+                        els.k2MidHint.textContent = '0.28 (防美股插針)';
+                    } else if (label === '權值穩健') {
+                        els.k1MidHint.textContent = '0.40 (權值股預設)';
+                        els.k2MidHint.textContent = '0.20 (預設)';
+                    } else if (label === '熱門強勢') {
+                        els.k1MidHint.textContent = '0.50 (熱門股預設)';
+                        els.k2MidHint.textContent = '0.25 (預設)';
+                    } else if (label === '穩健') {
                         els.k1MidHint.textContent = '0.45 (預設)';
                         els.k2MidHint.textContent = '0.20 (預設)';
                     } else if (label === '積極') {
                         els.k1MidHint.textContent = '0.35 (預設)';
                         els.k2MidHint.textContent = '0.15 (預設)';
                     }
+
                     calculateAndRender();
                     showToast(`已套用${label}模式：突破 ${k1} / 防守 ${k2}`);
                 });
             });
 
             els.btnClearAll.addEventListener('click', () => {
+                if (activePage === 'equity') {
+                    els.inputEquitySymbol.value = '';
+                } else if (activePage === 'stock') {
+                    els.inputStockSymbol.value = '';
+                }
                 els.inputPrevHigh.value = '';
                 els.inputPrevLow.value = '';
                 els.inputOpen.value = '';
@@ -1855,16 +2168,31 @@
                         `📊 口數：${contracts} 口 (10元/點)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
                         `⏰ ${closeRule} (波動係數 1=${els.inputK1.value} / 2=${els.inputK2.value})`
                     ];
-                } else {
+                } else if (activePage === 'equity') {
+                    const sym = els.inputEquitySymbol.value.trim() || '個股當沖';
+                    const sheets = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
                     summaryLines = [
-                        `【加權指當沖計算】`,
+                        `【個股當沖計算｜${sym}｜${els.inputTradeDate.value || getTodayStr()}】`,
                         `🔴 紅線 (現股買進做多)：${els.redLineVal.textContent}`,
                         `🟡 黃線 (買進回補空單)：${els.yellowLineVal.textContent}`,
-                        `⚪ 今日開盤基準軸：${openText}`,
+                        `⚪ 個股開盤基準軸：${openText}`,
                         `🟣 紫線 (賣出平倉多單)：${els.purpleLineVal.textContent}`,
                         `🟢 綠線 (先賣後買放空)：${els.greenLineVal.textContent}`,
-                        `⏰ 13:25 前全數當沖平倉／回補`,
-                        `(波動係數 1=${els.inputK1.value} / 2=${els.inputK2.value})`
+                        `📊 張數：${sheets} 張 (${sheets * 1000}股)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
+                        `⏰ 13:25 前全數當沖沖銷 (波動係數 1=${els.inputK1.value} / 2=${els.inputK2.value})`
+                    ];
+                } else {
+                    const etf = els.inputStockSymbol.value.trim() || '加權 ETF';
+                    const sheets = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+                    summaryLines = [
+                        `【加權指計算｜${etf}｜${els.inputTradeDate.value || getTodayStr()}】`,
+                        `🔴 紅線 (做多進場)：${els.redLineVal.textContent}`,
+                        `🟡 黃線 (空單防守)：${els.yellowLineVal.textContent}`,
+                        `⚪ 今日開盤基準軸：${openText}`,
+                        `🟣 紫線 (多單防守)：${els.purpleLineVal.textContent}`,
+                        `🟢 綠線 (做空進場)：${els.greenLineVal.textContent}`,
+                        `📊 ETF 張數：${sheets} 張 (${sheets * 1000}股)`,
+                        `⏰ 13:25 前全數當沖平倉／回補 (波動係數 1=${els.inputK1.value} / 2=${els.inputK2.value})`
                     ];
                 }
 
@@ -1873,12 +2201,12 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            loadSavedTrades();
+            loadAllStorage();
             els.inputTradeDate.value = getTodayStr();
+            applyPageUI('stock');
             loadStateToInputs('stock');
             initEvents();
             calculateAndRender();
-            renderJournalAndStats();
         });
     </script>
 </body>
