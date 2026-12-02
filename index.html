@@ -1188,7 +1188,7 @@
             if (page === 'stock') {
                 const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
                 els.mainTitle.textContent = '加權指計算';
-                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
+                els.subTitleDesc.innerHTML = `以大盤計算，專攻標的：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>1. 大盤基礎點位與 ETF 張數';
                 els.stockSymbolBox.classList.remove('hidden');
                 els.equitySymbolBox.classList.add('hidden');
@@ -1253,7 +1253,7 @@
                 renderJournalAndStats();
             } else if (page === 'futures') {
                 els.mainTitle.textContent = '期貨微台計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>（雙向突破日夜盤＋操作戰績）';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>';
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>1. 微台基準點位與口數';
                 els.stockSymbolBox.classList.add('hidden');
                 els.equitySymbolBox.classList.add('hidden');
@@ -1312,7 +1312,7 @@
                 renderJournalAndStats();
             } else {
                 els.mainTitle.textContent = '個股當沖計算';
-                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-sky-300 font-semibold">台股個股現股當沖</span>（雙向突破價格通道＋操作戰績）';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-sky-300 font-semibold">台股個股現股當沖</span>';
                 els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-sky-400"></span>1. 個股基礎價位與張數';
                 els.stockSymbolBox.classList.add('hidden');
                 els.equitySymbolBox.classList.remove('hidden');
@@ -1853,7 +1853,7 @@
 
             if (activePage === 'stock') {
                 const etfName = els.inputStockSymbol.value.trim() || '加權 ETF';
-                els.subTitleDesc.innerHTML = `以大盤算線、操作加權 ETF：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
+                els.subTitleDesc.innerHTML = `以大盤計算，專攻標的：<span class="text-amber-300 font-semibold">${escapeHtml(etfName)}</span>`;
                 els.svgBullLabel.textContent = `▲ 現股買進 ${etfName}`;
                 els.svgBearLabel.textContent = `▼ 先賣放空 ${etfName}`;
             }
