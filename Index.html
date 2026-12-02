@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台股當沖計算</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- 網頁分頁圖示與主畫面 App 圖示（GitHub 圖片檔版） -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="加權指當沖">
+    <link rel="icon" type="image/png" sizes="180x180" href="icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+</head>
+<body class="bg-[#090d16] text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-400/30 selection:text-amber-200 relative overflow-x-hidden">
+
+    <!-- 背景微光環境光暈裝飾 -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div class="absolute -top-32 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px]"></div>
+        <div class="absolute top-1/3 -right-24 w-80 h-80 bg-amber-500/5 rounded-full blur-[110px]"></div>
+    </div>
+
+    <div class="relative z-10 flex-1">
+        <!-- 頂部導覽列 -->
+        <header class="bg-[#090d16]/85 backdrop-blur-xl border-b border-slate-800/80 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <!-- 品牌科技感圖示 -->
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 via-slate-900 to-black border border-amber-400/30 flex items-center justify-center shadow-lg shadow-amber-500/5 relative shrink-0">
+                        <div class="absolute inset-0 rounded-xl bg-gradient-to-tr from-amber-500/10 to-transparent"></div>
+                        <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h1 id="mainTitle" class="text-base sm:text-xl font-bold tracking-tight text-white">
+                                加權指計算
+                            </h1>
+                            <!-- 頂部 DESIGNED BY VIVIAN 香檳金微光膠囊徽章 -->
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/10 via-amber-300/15 to-amber-500/10 border border-amber-400/35 shadow-[0_0_15px_rgba(212,175,55,0.12)]">
+                                <span class="w-1 h-1 rotate-45 bg-amber-300"></span>
+                                <span class="text-[10px] font-semibold tracking-[0.22em] uppercase bg-gradient-to-r from-[#F3E5AB] via-[#D4AF37] to-[#F3E5AB] bg-clip-text text-transparent">
+                                    DESIGNED BY VIVIAN
+                                </span>
+                            </span>
+                        </div>
+                        <p id="subTitleDesc" class="text-xs text-slate-400 mt-0.5">
+                            專攻標的：<span class="text-amber-300 font-semibold">00631L 元大台灣50正2</span>（現股當沖雙向操作）
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- 策略頁面切換按鈕 ＋ 複製點位表按鈕 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center bg-[#060911] p-1 rounded-xl border border-slate-800/90" role="tablist" aria-label="策略模式切換">
+                        <button id="btnPage00631L" type="button" role="tab" aria-selected="true"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-amber-400/20 to-amber-500/15 text-amber-200 border border-amber-400/40 shadow-sm active:scale-95">
+                            現貨加權
+                        </button>
+                        <button id="btnPageFutures" type="button" role="tab" aria-selected="false"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95">
+                            期貨微台
+                        </button>
+                    </div>
+
+                    <button id="btnCopyAll" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-amber-200 border border-amber-400/30 hover:border-amber-300/60 text-xs font-semibold shadow-lg shadow-black/40 transition-all flex items-center gap-1.5 active:scale-95">
+                        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                        </svg>
+                        複製今日點位表
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 全域提示 Toast 訊息框 -->
+        <div id="toast" class="fixed bottom-6 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+            <div class="bg-slate-900/95 backdrop-blur-md border border-amber-400/40 text-white px-4 py-3 rounded-xl shadow-2xl shadow-black/60 flex items-center gap-2.5 text-sm font-medium">
+                <span class="w-2 h-2 rotate-45 bg-amber-300 shrink-0"></span>
+                <span id="toastMessage" class="text-slate-100">已複製到剪貼簿</span>
+            </div>
+        </div>
+
+        <!-- 主內容區 -->
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+            <!-- 期貨微台策略專屬：日盤 / 夜盤時段切換列 -->
+            <div id="futuresSessionBar" class="hidden mb-6 bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-3.5 sm:p-4 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 bg-[#060911] p-1.5 rounded-xl border border-slate-800/90 w-full md:w-auto">
+                    <button type="button" id="btnSessionDay"
+                        class="flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-amber-400/20 text-amber-200 border border-amber-400/40 active:scale-95">
+                        <span>日盤 08:45–13:45</span>
+                        <span class="font-mono text-[10px] opacity-80">(0.35 / 0.25)</span>
+                    </button>
+                    <button type="button" id="btnSessionNight"
+                        class="flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white border border-transparent active:scale-95">
+                        <span>夜盤 15:00–05:00</span>
+                        <span class="font-mono text-[10px] opacity-80">(0.42 / 0.28)</span>
+                    </button>
+                </div>
+                <div id="futuresSessionNote" class="text-xs text-slate-300 bg-[#060911]/70 border border-slate-800/80 px-3.5 py-2 rounded-xl">
+                    微台期（TMF）每點 <strong class="text-amber-300">NT$ 10</strong>｜日盤以 <strong>08:45 開盤</strong>為軸，<strong>13:40 前平倉</strong>。
+                </div>
+            </div>
+
+            <!-- 使用 grid-flow-dense 讓手機版自動依 order 排列，桌面版維持左 5 欄、右 7 欄 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 lg:grid-flow-dense gap-6 items-start">
+                
+                <!-- 區塊 A：參數輸入區 (手機 order-1 在最上面；電腦版在左側欄) -->
+                <div class="order-1 lg:col-span-5 lg:col-start-1 space-y-6">
+                    
+                    <!-- 1. 基礎點位輸入卡片 -->
+                    <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 shadow-2xl shadow-black/30">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 id="section1Title" class="text-base font-bold text-white flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>
+                                1. 大盤基礎點位
+                            </h2>
+                            <button id="btnClearAll" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 font-medium transition active:scale-95">
+                                清除
+                            </button>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- 昨日最高與最低點 -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label id="labelPrevHigh" for="inputPrevHigh" class="block text-xs font-medium text-slate-300 mb-1.5">昨日最高點</label>
+                                    <input type="number" id="inputPrevHigh" inputmode="decimal" step="0.01" value="" placeholder="例如:42655.36"
+                                        class="w-full bg-[#060911] text-white font-mono text-base font-semibold px-3 py-2.5 rounded-xl border border-slate-700/80 focus:border-amber-400/70 focus:ring-2 focus:ring-amber-400/15 outline-none transition placeholder:text-slate-600 placeholder:font-sans placeholder:text-xs">
+                                </div>
+                                <div>
+                                    <label id="labelPrevLow" for="inputPrevLow" class="block text-xs font-medium text-slate-300 mb-1.5">昨日最低點</label>
+                                    <input type="number" id="inputPrevLow" inputmode="decimal" step="0.01" value="" placeholder="例如:40884.15"
+                                        class="w-full bg-[#060911] text-white font-mono text-base font-semibold px-3 py-2.5 rounded-xl border border-slate-700/80 focus:border-amber-400/70 focus:ring-2 focus:ring-amber-400/15 outline-none transition placeholder:text-slate-600 placeholder:font-sans placeholder:text-xs">
+                                </div>
+                            </div>
+
+                            <!-- 今日開盤點 (00631L) / 開盤點 + 口數 (期貨微台) -->
+                            <div id="openInputWrapper" class="bg-[#060911]/90 p-3.5 rounded-xl border border-amber-400/25">
+                                <div class="grid grid-cols-1 gap-3" id="openAndContractsGrid">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label id="labelOpen" for="inputOpen" class="text-xs font-semibold text-amber-300">今日開盤點</label>
+                                        </div>
+                                        <input type="number" id="inputOpen" inputmode="decimal" step="0.01" value="" placeholder="請輸入今日 09:00 大盤開盤點..." 
+                                            class="w-full bg-slate-900/90 text-white font-mono text-xl font-bold px-3.5 py-2.5 rounded-xl border border-slate-700/80 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none transition placeholder:text-slate-600 placeholder:font-sans placeholder:text-sm">
+                                    </div>
+
+                                    <!-- 期貨微台專屬：口數輸入 (預設 1 口) -->
+                                    <div id="futuresContractsBox" class="hidden pt-2 border-t border-slate-800/80">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <div>
+                                                <label for="inputContracts" class="block text-xs font-semibold text-slate-200">微台操作口數</label>
+                                                <span class="text-[11px] text-slate-400">每點 10 元台幣 <span class="hidden">（100 點 = <span id="per100PtsNtd" class="font-mono text-emerald-400 font-semibold">NT$ 1,000</span>）</span></span>
+                                            </div>
+                                            <div class="flex items-center shrink-0">
+                                                <button type="button" id="btnDecContracts" aria-label="減少口數" class="w-9 h-9 rounded-l-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-r-0 border-slate-700 active:scale-95">-</button>
+                                                <input type="number" id="inputContracts" inputmode="numeric" min="1" max="100" step="1" value="1"
+                                                    class="w-14 h-9 bg-slate-900 text-center text-white font-mono text-base font-bold border-y border-slate-700 focus:outline-none">
+                                                <button type="button" id="btnIncContracts" aria-label="增加口數" class="w-9 h-9 rounded-r-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-l-0 border-slate-700 active:scale-95">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 震幅計算顯示與警示 -->
+                            <div class="pt-2.5 border-t border-slate-800/80">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span id="labelRangeTitle" class="text-slate-400">昨日震幅：</span>
+                                    <span id="displayRawRange" class="font-mono font-bold text-slate-200 text-sm">--</span>
+                                </div>
+
+                                <!-- 高低點輸入異常提示 -->
+                                <div id="rangeErrorWarning" class="hidden mt-2.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>最高點必須大於最低點，請檢查輸入數字。</span>
+                                </div>
+
+                                <!-- 極端震幅自動警示 (> 1500 點時顯示) -->
+                                <div id="extremeWarning" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-xs flex items-start gap-2">
+                                    <svg class="w-4 h-4 text-amber-300 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <div id="extremeWarningText">
+                                        <span class="font-bold text-amber-300">震幅超過 1,500 點！</span>屬於高波動極端盤，若門檻過寬可切換為 <span class="font-semibold text-white">積極 (0.35 / 0.15)</span> 縮窄進場距離。
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. 波動係數設定卡片 -->
+                    <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 shadow-2xl shadow-black/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 rotate-45 bg-purple-400"></span>
+                                2. 波動係數微調
+                            </h2>
+                            <div id="presetButtons00631L" class="flex gap-1.5">
+                                <button type="button" data-label="穩健" data-k1="0.45" data-k2="0.20" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
+                                    穩健 (0.45 / 0.20)
+                                </button>
+                                <button type="button" data-label="積極" data-k1="0.35" data-k2="0.15" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-rose-300 border border-rose-500/30 transition active:scale-95">
+                                    積極 (0.35 / 0.15)
+                                </button>
+                            </div>
+                            <div id="presetButtonsFutures" class="hidden flex gap-1.5">
+                                <button type="button" data-label="日盤黃金" data-k1="0.35" data-k2="0.25" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
+                                    日盤 (0.35 / 0.25)
+                                </button>
+                                <button type="button" data-label="夜盤防洗盤" data-k1="0.42" data-k2="0.28" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-indigo-300 border border-indigo-400/30 transition active:scale-95">
+                                    夜盤 (0.42 / 0.28)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-5">
+                            <!-- 突破係數 k1 -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="inputK1" class="text-xs font-medium text-slate-300">
+                                        突破係數 <span class="font-mono text-amber-300 font-bold"></span> (紅線 / 綠線進場)
+                                    </label>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="number" id="inputK1" inputmode="decimal" step="0.01" min="0.1" max="1.0" value="0.45"
+                                            class="w-20 bg-[#060911] text-right font-mono text-sm font-bold text-white px-2.5 py-1 rounded-lg border border-slate-700 focus:border-amber-400 outline-none">
+                                    </div>
+                                </div>
+                                <input type="range" id="sliderK1" min="0.1" max="0.8" step="0.01" value="0.45"
+                                    class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400">
+                                <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                                    <span>0.10 (積極)</span>
+                                    <span id="k1MidHint">0.45 (預設)</span>
+                                    <span>0.80 (保守)</span>
+                                </div>
+                            </div>
+
+                            <!-- 防守係數 k2 -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="inputK2" class="text-xs font-medium text-slate-300">
+                                        防守係數 <span class="font-mono text-purple-300 font-bold"></span> (黃線 / 紫線停損)
+                                    </label>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="number" id="inputK2" inputmode="decimal" step="0.01" min="0.05" max="0.5" value="0.20"
+                                            class="w-20 bg-[#060911] text-right font-mono text-sm font-bold text-white px-2.5 py-1 rounded-lg border border-slate-700 focus:border-purple-400 outline-none">
+                                    </div>
+                                </div>
+                                <input type="range" id="sliderK2" min="0.05" max="0.5" step="0.01" value="0.20"
+                                    class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-400">
+                                <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                                    <span>0.05 (較緊)</span>
+                                    <span id="k2MidHint">0.20 (預設)</span>
+                                    <span>0.50 (寬鬆)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 區塊 B：計算結果與視覺化通道圖 (手機 order-2 在中間；電腦版在右側欄佔 7 欄並跨兩列) -->
+                <div class="order-2 lg:col-span-7 lg:col-start-6 lg:row-span-2 space-y-6">
+                    
+                    <!-- 摘要數據列 -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-slate-900/75 backdrop-blur-md rounded-xl border border-slate-800/80 p-3.5">
+                            <div id="card1Label" class="text-[11px] text-slate-400 mb-1">單筆停損總距</div>
+                            <div id="summaryEffectiveRange" class="font-mono text-lg sm:text-xl font-bold text-rose-400">--</div>
+                            <div id="card1Sub" class="text-[10px] text-slate-500 mt-0.5">進場至防守總停損</div>
+                        </div>
+                        <div class="bg-slate-900/75 backdrop-blur-md rounded-xl border border-slate-800/80 p-3.5">
+                            <div class="text-[11px] text-slate-400 mb-1">突破距離</div>
+                            <div id="summaryBreakoutDist" class="font-mono text-lg sm:text-xl font-bold text-amber-300">--</div>
+                            <div id="card2Sub" class="text-[10px] text-slate-500 mt-0.5">開盤至紅/綠線距離</div>
+                        </div>
+                        <div class="bg-slate-900/75 backdrop-blur-md rounded-xl border border-slate-800/80 p-3.5">
+                            <div class="text-[11px] text-slate-400 mb-1">防守距離</div>
+                            <div id="summaryStopDist" class="font-mono text-lg sm:text-xl font-bold text-purple-300">--</div>
+                            <div id="card3Sub" class="text-[10px] text-slate-500 mt-0.5">開盤至黃/紫線距離</div>
+                        </div>
+                    </div>
+
+                    <!-- 核心輸出區塊：四條線價格卡片 + 視覺化比例尺 -->
+                    <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 sm:p-6 shadow-2xl shadow-black/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <div>
+                                <h2 id="resultHeading" class="text-base sm:text-lg font-bold text-white">今日盤中點位</h2>
+                            </div>
+                            <span id="statusIndicator" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800/90 text-slate-400 border border-slate-700/80">
+                                <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                                <span id="statusText">等待輸入點位</span>
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                            
+                            <!-- 左側：四條線階梯卡片 (佔 8 欄) -->
+                            <div class="md:col-span-8 space-y-3 flex flex-col justify-between">
+                                
+                                <!-- 1. 紅線 -->
+                                <div onclick="copySinglePrice('redLineVal', '紅線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-rose-950/65 to-[#0F1626] border border-rose-500/40 hover:border-rose-400 p-3.5 transition-all active:scale-[0.99]">
+                                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-rose-500"></div>
+                                    <div class="flex items-center justify-between gap-3 pl-2">
+                                        <div>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span id="badgeRedLine" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">紅線｜做多進場</span>
+                                            </div>
+                                            <div id="descRedLine" class="text-[11px] text-slate-400 mt-1">大盤突破此價位 → 現股買進（做多）</div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div id="redLineVal" class="font-mono text-2xl font-bold text-rose-400 tracking-tight group-hover:text-rose-300 transition">--</div>
+                                            <div class="text-[10px] text-rose-400/70 mt-0.5">點擊複製</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 2. 黃線 -->
+                                <div onclick="copySinglePrice('yellowLineVal', '黃線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-amber-950/45 to-[#0F1626] border border-amber-500/35 hover:border-amber-400 p-3.5 transition-all active:scale-[0.99]">
+                                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-400"></div>
+                                    <div class="flex items-center justify-between gap-3 pl-2">
+                                        <div>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span id="badgeYellowLine" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">黃線｜空單防守</span>
+                                            </div>
+                                            <div id="descYellowLine" class="text-[11px] text-slate-400 mt-1">大盤反彈漲破此價位 → 買進回補空單（停損）</div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div id="yellowLineVal" class="font-mono text-xl font-bold text-amber-300 tracking-tight group-hover:text-amber-200 transition">--</div>
+                                            <div class="text-[10px] text-amber-400/70 mt-0.5">點擊複製</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 中軸：開盤基準線 -->
+                                <div class="relative rounded-xl bg-[#060911] border border-dashed border-slate-700/90 px-4 py-2.5 flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-amber-300/80"></span>
+                                        <span id="centerAxisLabel" class="text-xs font-semibold text-slate-300">今日開盤基準軸</span>
+                                        <span class="text-[11px] text-slate-500 hidden sm:inline">(空手觀望區間)</span>
+                                    </div>
+                                    <div id="centerOpenVal" class="font-mono text-base font-bold text-slate-200">--</div>
+                                </div>
+
+                                <!-- 3. 紫線 -->
+                                <div onclick="copySinglePrice('purpleLineVal', '紫線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-purple-950/55 to-[#0F1626] border border-purple-500/35 hover:border-purple-400 p-3.5 transition-all active:scale-[0.99]">
+                                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-purple-500"></div>
+                                    <div class="flex items-center justify-between gap-3 pl-2">
+                                        <div>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span id="badgePurpleLine" class="text-xs font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">紫線｜多單防守</span>
+                                            </div>
+                                            <div id="descPurpleLine" class="text-[11px] text-slate-400 mt-1">大盤反轉跌破此價位 → 賣出平倉多單（停損）</div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div id="purpleLineVal" class="font-mono text-xl font-bold text-purple-300 tracking-tight group-hover:text-purple-200 transition">--</div>
+                                            <div class="text-[10px] text-purple-400/70 mt-0.5">點擊複製</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 4. 綠線 -->
+                                <div onclick="copySinglePrice('greenLineVal', '綠線')" class="group cursor-pointer relative overflow-hidden rounded-xl bg-gradient-to-r from-emerald-950/65 to-[#0F1626] border border-emerald-500/40 hover:border-emerald-400 p-3.5 transition-all active:scale-[0.99]">
+                                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-emerald-500"></div>
+                                    <div class="flex items-center justify-between gap-3 pl-2">
+                                        <div>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span id="badgeGreenLine" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">綠線｜做空進場</span>
+                                            </div>
+                                            <div id="descGreenLine" class="text-[11px] text-slate-400 mt-1">大盤跌破此價位 → 先賣後買放空（做空）</div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div id="greenLineVal" class="font-mono text-2xl font-bold text-emerald-400 tracking-tight group-hover:text-emerald-300 transition">--</div>
+                                            <div class="text-[10px] text-emerald-400/70 mt-0.5">點擊複製</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- 右側：SVG 視覺化價格通道比例尺 (佔 4 欄) -->
+                            <div class="md:col-span-4 bg-[#060911] rounded-xl border border-slate-800/90 p-4 flex flex-col justify-between">
+                                <div class="text-xs font-semibold text-slate-300 text-center mb-2">雙向通道比例尺</div>
+                                
+                                <div class="relative flex-1 min-h-[320px] w-full flex items-center justify-center">
+                                    <svg id="channelSvg" viewBox="0 0 200 340" class="w-full h-full max-h-[360px] overflow-visible">
+                                        <defs>
+                                            <linearGradient id="bullZone" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.24"/>
+                                                <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.02"/>
+                                            </linearGradient>
+                                            <linearGradient id="bearZone" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stop-color="#10b981" stop-opacity="0.02"/>
+                                                <stop offset="100%" stop-color="#10b981" stop-opacity="0.24"/>
+                                            </linearGradient>
+                                        </defs>
+
+                                        <!-- 多頭突破區背景 (紅線以上) -->
+                                        <rect x="20" y="10" width="160" height="35" rx="4" fill="url(#bullZone)" />
+                                        <text id="svgBullLabel" x="100" y="29" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="bold">▲ 現股買進 00631L</text>
+
+                                        <!-- 空頭跌破區背景 (綠線以下) -->
+                                        <rect x="20" y="295" width="160" height="35" rx="4" fill="url(#bearZone)" />
+                                        <text id="svgBearLabel" x="100" y="316" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="bold">▼ 先賣放空 00631L</text>
+
+                                        <!-- 中央垂直刻度軸 -->
+                                        <line x1="100" y1="45" x2="100" y2="295" stroke="#334155" stroke-width="1.5" stroke-dasharray="3 3" />
+
+                                        <!-- 紅線 -->
+                                        <g id="svgGroupRed" transform="translate(0, 45)">
+                                            <line x1="20" y1="0" x2="180" y2="0" stroke="#f43f5e" stroke-width="2.5" />
+                                            <circle cx="20" cy="0" r="3.5" fill="#f43f5e" />
+                                            <text id="svgTextRed" x="178" y="-5" text-anchor="end" fill="#fb7185" font-family="JetBrains Mono" font-size="10" font-weight="bold">--</text>
+                                        </g>
+
+                                        <!-- 黃線 -->
+                                        <g id="svgGroupYellow" transform="translate(0, 115)">
+                                            <line x1="28" y1="0" x2="172" y2="0" stroke="#fbbf24" stroke-width="2" />
+                                            <circle cx="28" cy="0" r="3" fill="#fbbf24" />
+                                            <text id="svgTextYellow" x="170" y="-5" text-anchor="end" fill="#fcd34d" font-family="JetBrains Mono" font-size="9.5">--</text>
+                                        </g>
+
+                                        <!-- 中間開盤線 -->
+                                        <g id="svgGroupOpen" transform="translate(0, 170)">
+                                            <line x1="15" y1="0" x2="185" y2="0" stroke="#D4AF37" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="4 2" />
+                                            <rect x="56" y="-9" width="88" height="18" rx="9" fill="#131B2E" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="1" />
+                                            <text id="svgTextOpen" x="100" y="3.5" text-anchor="middle" fill="#F3E5AB" font-family="JetBrains Mono" font-size="9.5" font-weight="bold">開盤 --</text>
+                                        </g>
+
+                                        <!-- 紫線 -->
+                                        <g id="svgGroupPurple" transform="translate(0, 225)">
+                                            <line x1="28" y1="0" x2="172" y2="0" stroke="#a855f7" stroke-width="2" />
+                                            <circle cx="28" cy="0" r="3" fill="#a855f7" />
+                                            <text id="svgTextPurple" x="170" y="12" text-anchor="end" fill="#c084fc" font-family="JetBrains Mono" font-size="9.5">--</text>
+                                        </g>
+
+                                        <!-- 綠線 -->
+                                        <g id="svgGroupGreen" transform="translate(0, 295)">
+                                            <line x1="20" y1="0" x2="180" y2="0" stroke="#10b981" stroke-width="2.5" />
+                                            <circle cx="20" cy="0" r="3.5" fill="#10b981" />
+                                            <text id="svgTextGreen" x="178" y="13" text-anchor="end" fill="#34d399" font-family="JetBrains Mono" font-size="10" font-weight="bold">--</text>
+                                        </g>
+                                    </svg>
+                                </div>
+
+                                <div class="text-[11px] text-slate-400 text-center pt-2 border-t border-slate-800/80">
+                                    進場至防守停損距：<span id="riskRewardRatio" class="font-mono font-bold text-amber-200">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- 區塊 C：實戰紀律檢核卡 (手機 order-3 排在最下面；電腦版接在左側欄下方) -->
+                <div class="order-3 lg:col-span-5 lg:col-start-1">
+                    <section class="bg-slate-900/50 backdrop-blur-md rounded-2xl border border-slate-800/70 p-5">
+                        <h3 id="disciplineTitle" class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            當沖雙向紀律檢核
+                        </h3>
+
+                        <!-- 00631L 紀律清單 -->
+                        <ul id="disciplineList00631L" class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-amber-400/25">盤前確認</span>
+                                <span>09:00 前先在券商下單匣確認 <strong class="text-white">00631L「現股當沖（先賣）」券源</strong>可正常委託。</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-blue-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-blue-400/25">時間濾網</span>
+                                <span>超過 <strong class="text-white">11:30</strong> 仍未碰觸紅線或綠線，當日不再開新倉，避免尾盤發酵時間不足。</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-rose-500/25">收盤鐵律</span>
+                                <span><strong class="text-white">13:25 前全數當沖平倉／回補</strong>，嚴防先賣後買空單忘記回補產生標借費用。</span>
+                            </li>
+                        </ul>
+
+                        <!-- 期貨微台日夜盤紀律清單 -->
+                        <ul id="disciplineListFutures" class="hidden space-y-2.5 text-xs text-slate-300 leading-relaxed">
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-amber-400/25">日盤時段</span>
+                                <span><strong class="text-white">08:45</strong> 開盤算線，超過 11:30 未觸發則放棄；持倉者於 <strong class="text-white">13:40 前平倉</strong>，不直接留倉進夜盤。</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-indigo-400/25">夜盤時段</span>
+                                <span><strong class="text-white">15:00 或 21:30 美股開盤</strong>重新算線；美股開盤前 5 分鐘不搶進，建議 <strong class="text-white">01:30–02:00 前平倉</strong>休息。</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 font-mono font-bold text-[10px] shrink-0 mt-0.5 border border-rose-500/25">停損上限</span>
+                                <span>單一時段最多停損 <strong class="text-white">2 次</strong>即停止交易；盤中帳面獲利拉開可適度移動停利保住戰果。</span>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /**
+         * 加權指當沖計算（00631L 現股當沖 ＋ 期貨微台策略 TMF）
+         * DESIGNED BY VIVIAN
+         * 每次開啟皆保持純淨空白狀態，不預填價格
+         */
+
+        let activePage = 'stock'; // 'stock' (00631L 現股當沖) 或 'futures' (期貨微台策略)
+        let activeSession = 'day'; // 'day' (日盤 08:45-13:45) 或 'night' (夜盤 15:00-05:00)
+
+        const els = {
+            // 頁面與時段切換按鈕
+            btnPage00631L: document.getElementById('btnPage00631L'),
+            btnPageFutures: document.getElementById('btnPageFutures'),
+            futuresSessionBar: document.getElementById('futuresSessionBar'),
+            btnSessionDay: document.getElementById('btnSessionDay'),
+            btnSessionNight: document.getElementById('btnSessionNight'),
+            futuresSessionNote: document.getElementById('futuresSessionNote'),
+
+            // 標題與標籤
+            mainTitle: document.getElementById('mainTitle'),
+            subTitleDesc: document.getElementById('subTitleDesc'),
+            section1Title: document.getElementById('section1Title'),
+            labelPrevHigh: document.getElementById('labelPrevHigh'),
+            labelPrevLow: document.getElementById('labelPrevLow'),
+            labelOpen: document.getElementById('labelOpen'),
+            labelRangeTitle: document.getElementById('labelRangeTitle'),
+            resultHeading: document.getElementById('resultHeading'),
+            centerAxisLabel: document.getElementById('centerAxisLabel'),
+
+            // 輸入欄位
+            inputPrevHigh: document.getElementById('inputPrevHigh'),
+            inputPrevLow: document.getElementById('inputPrevLow'),
+            inputOpen: document.getElementById('inputOpen'),
+            futuresContractsBox: document.getElementById('futuresContractsBox'),
+            inputContracts: document.getElementById('inputContracts'),
+            btnDecContracts: document.getElementById('btnDecContracts'),
+            btnIncContracts: document.getElementById('btnIncContracts'),
+            per100PtsNtd: document.getElementById('per100PtsNtd'),
+
+            // 係數與預設按鈕
+            presetButtons00631L: document.getElementById('presetButtons00631L'),
+            presetButtonsFutures: document.getElementById('presetButtonsFutures'),
+            inputK1: document.getElementById('inputK1'),
+            sliderK1: document.getElementById('sliderK1'),
+            inputK2: document.getElementById('inputK2'),
+            sliderK2: document.getElementById('sliderK2'),
+            k1MidHint: document.getElementById('k1MidHint'),
+            k2MidHint: document.getElementById('k2MidHint'),
+
+            // 紀律清單
+            disciplineTitle: document.getElementById('disciplineTitle'),
+            disciplineList00631L: document.getElementById('disciplineList00631L'),
+            disciplineListFutures: document.getElementById('disciplineListFutures'),
+
+            // 摘要卡片
+            card1Label: document.getElementById('card1Label'),
+            card1Sub: document.getElementById('card1Sub'),
+            card2Sub: document.getElementById('card2Sub'),
+            card3Sub: document.getElementById('card3Sub'),
+            displayRawRange: document.getElementById('displayRawRange'),
+            rangeErrorWarning: document.getElementById('rangeErrorWarning'),
+            extremeWarning: document.getElementById('extremeWarning'),
+            extremeWarningText: document.getElementById('extremeWarningText'),
+            summaryEffectiveRange: document.getElementById('summaryEffectiveRange'),
+            summaryBreakoutDist: document.getElementById('summaryBreakoutDist'),
+            summaryStopDist: document.getElementById('summaryStopDist'),
+
+            // 狀態指示燈
+            statusIndicator: document.getElementById('statusIndicator'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+
+            // 四條線卡片徽章與說明
+            badgeRedLine: document.getElementById('badgeRedLine'),
+            descRedLine: document.getElementById('descRedLine'),
+            badgeYellowLine: document.getElementById('badgeYellowLine'),
+            descYellowLine: document.getElementById('descYellowLine'),
+            badgePurpleLine: document.getElementById('badgePurpleLine'),
+            descPurpleLine: document.getElementById('descPurpleLine'),
+            badgeGreenLine: document.getElementById('badgeGreenLine'),
+            descGreenLine: document.getElementById('descGreenLine'),
+
+            // 四條線點位
+            redLineVal: document.getElementById('redLineVal'),
+            yellowLineVal: document.getElementById('yellowLineVal'),
+            centerOpenVal: document.getElementById('centerOpenVal'),
+            purpleLineVal: document.getElementById('purpleLineVal'),
+            greenLineVal: document.getElementById('greenLineVal'),
+            riskRewardRatio: document.getElementById('riskRewardRatio'),
+
+            // SVG 元素
+            svgBullLabel: document.getElementById('svgBullLabel'),
+            svgBearLabel: document.getElementById('svgBearLabel'),
+            svgGroupYellow: document.getElementById('svgGroupYellow'),
+            svgGroupPurple: document.getElementById('svgGroupPurple'),
+            svgTextRed: document.getElementById('svgTextRed'),
+            svgTextYellow: document.getElementById('svgTextYellow'),
+            svgTextOpen: document.getElementById('svgTextOpen'),
+            svgTextPurple: document.getElementById('svgTextPurple'),
+            svgTextGreen: document.getElementById('svgTextGreen'),
+
+            // 按鈕與提示
+            btnClearAll: document.getElementById('btnClearAll'),
+            btnCopyAll: document.getElementById('btnCopyAll'),
+            toast: document.getElementById('toast'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        // 格式化數字 (千分位 + 兩位小數)
+        function formatNumber(num, decimals = 2) {
+            if (isNaN(num) || num === null) return '--';
+            return num.toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // 切換「00631L 現股當沖」或「期貨微台策略」
+        function switchStrategyPage(page) {
+            activePage = page;
+
+            if (page === 'stock') {
+                els.btnPage00631L.setAttribute('aria-selected', 'true');
+                els.btnPageFutures.setAttribute('aria-selected', 'false');
+                els.btnPage00631L.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-amber-400/20 to-amber-500/15 text-amber-200 border border-amber-400/40 shadow-sm active:scale-95';
+                els.btnPageFutures.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95';
+
+                els.mainTitle.textContent = '加權指計算';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-amber-300 font-semibold">00631L 元大台灣50正2</span>（現股當沖雙向操作）';
+                els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-amber-300"></span>1. 大盤基礎點位';
+                els.labelPrevHigh.textContent = '昨日最高點';
+                els.labelPrevLow.textContent = '昨日最低點';
+                els.inputPrevHigh.placeholder = '例如:42655.36';
+                els.inputPrevLow.placeholder = '例如:40884.15';
+                els.labelOpen.textContent = '今日開盤點';
+                els.inputOpen.placeholder = '請輸入今日 09:00 大盤開盤點...';
+                els.labelRangeTitle.textContent = '昨日震幅：';
+                els.resultHeading.textContent = '今日盤中點位';
+                els.centerAxisLabel.textContent = '今日開盤基準軸';
+
+                els.futuresSessionBar.classList.add('hidden');
+                els.futuresContractsBox.classList.add('hidden');
+                els.presetButtons00631L.classList.remove('hidden');
+                els.presetButtonsFutures.classList.add('hidden');
+
+                els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>當沖雙向紀律檢核';
+                els.disciplineList00631L.classList.remove('hidden');
+                els.disciplineListFutures.classList.add('hidden');
+
+                els.badgeRedLine.textContent = '紅線｜做多進場';
+                els.descRedLine.textContent = '大盤突破此價位 → 現股買進（做多）';
+                els.badgeYellowLine.textContent = '黃線｜空單防守';
+                els.descYellowLine.textContent = '大盤反彈漲破此價位 → 買進回補空單（停損）';
+                els.badgePurpleLine.textContent = '紫線｜多單防守';
+                els.descPurpleLine.textContent = '大盤反轉跌破此價位 → 賣出平倉多單（停損）';
+                els.badgeGreenLine.textContent = '綠線｜做空進場';
+                els.descGreenLine.textContent = '大盤跌破此價位 → 先賣後買放空（做空）';
+
+                els.svgBullLabel.textContent = '▲ 現股買進 00631L';
+                els.svgBearLabel.textContent = '▼ 先賣放空 00631L';
+
+                // 套用 00631L 預設係數 0.45 / 0.20
+                els.inputK1.value = '0.45';
+                els.sliderK1.value = '0.45';
+                els.inputK2.value = '0.20';
+                els.sliderK2.value = '0.20';
+                els.k1MidHint.textContent = '0.45 (預設)';
+                els.k2MidHint.textContent = '0.20 (標準)';
+                els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">昨日震幅超過 1,500 點！</span>屬於高波動極端盤，若門檻過寬可切換為 <span class="font-semibold text-white">積極 (0.35 / 0.15)</span> 縮窄進場距離。';
+
+                els.card1Label.textContent = '單筆停損總距';
+                els.card1Sub.textContent = '進場至防守總停損';
+                els.card2Sub.textContent = '開盤至紅/綠線距離';
+                els.card3Sub.textContent = '開盤至黃/紫線距離';
+
+                showToast('已切換至：現貨加權 (00631L)');
+            } else {
+                els.btnPageFutures.setAttribute('aria-selected', 'true');
+                els.btnPage00631L.setAttribute('aria-selected', 'false');
+                els.btnPageFutures.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-indigo-500/25 to-blue-500/20 text-indigo-200 border border-indigo-400/40 shadow-sm active:scale-95';
+                els.btnPage00631L.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white border border-transparent active:scale-95';
+
+                els.mainTitle.textContent = '期貨微台計算';
+                els.subTitleDesc.innerHTML = '專攻標的：<span class="text-indigo-300 font-semibold">微型台指期 TMF</span>（雙向突破日夜盤）';
+                els.section1Title.innerHTML = '<span class="w-1.5 h-1.5 rotate-45 bg-indigo-400"></span>1. 微台基準點位與口數';
+
+                // 期貨微台專屬例如數字
+                els.inputPrevHigh.placeholder = '例如：42541';
+                els.inputPrevLow.placeholder = '例如：41004';
+
+                els.futuresSessionBar.classList.remove('hidden');
+                els.futuresContractsBox.classList.remove('hidden');
+                els.presetButtons00631L.classList.add('hidden');
+                els.presetButtonsFutures.classList.remove('hidden');
+
+                els.disciplineTitle.innerHTML = '<svg class="w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>微台期日夜盤風控紀律';
+                els.disciplineList00631L.classList.add('hidden');
+                els.disciplineListFutures.classList.remove('hidden');
+
+                els.badgeRedLine.textContent = '紅線｜買進做多';
+                els.descRedLine.textContent = '價格由下往上突破此點位 → 買進做多微台';
+                els.badgeYellowLine.textContent = '黃線｜空單停損';
+                els.descYellowLine.textContent = '持有空單時，價格反彈漲破此點位 → 空單停損';
+                els.badgePurpleLine.textContent = '紫線｜多單停損';
+                els.descPurpleLine.textContent = '持有多單時，價格回跌跌破此點位 → 多單停損';
+                els.badgeGreenLine.textContent = '綠線｜放空做空';
+                els.descGreenLine.textContent = '價格由上往下跌破此點位 → 放空做空微台';
+
+                els.svgBullLabel.textContent = '▲ 買進做多微台';
+                els.svgBearLabel.textContent = '▼ 放空做空微台';
+
+                els.card1Label.textContent = '預估最大停損金額';
+                els.card1Sub.textContent = '進場至防守 (10元/點)';
+                els.card2Sub.textContent = '開盤至紅/綠線點數';
+                els.card3Sub.textContent = '開盤至黃/紫線點數';
+
+                els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">震幅超過 1,500 點！</span>屬於高波動極端盤，請留意單筆停損台幣金額與口數控管。';
+
+                applyFuturesSession(activeSession, false);
+                showToast('已切換至：期貨微台 (TMF)');
+            }
+
+            calculateAndRender();
+        }
+
+        // 切換期貨微台「日盤」或「夜盤」時段
+        function applyFuturesSession(session, showNotice = true) {
+            activeSession = session;
+
+            // 確保期貨日夜盤皆使用指定的例如數字
+            els.inputPrevHigh.placeholder = '例如：42541';
+            els.inputPrevLow.placeholder = '例如：41004';
+
+            if (session === 'day') {
+                els.btnSessionDay.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-amber-400/20 text-amber-200 border border-amber-400/40 active:scale-95';
+                els.btnSessionNight.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white border border-transparent active:scale-95';
+                els.futuresSessionNote.innerHTML = '微台期（TMF）每點 <strong class="text-amber-300">NT$ 10</strong>｜日盤以 <strong>08:45 開盤</strong>為軸，<strong>13:40 前平倉</strong>。';
+
+                els.labelPrevHigh.textContent = '昨日日盤最高點';
+                els.labelPrevLow.textContent = '昨日日盤最低點';
+                els.labelOpen.textContent = '08:45 日盤開盤點';
+                els.inputOpen.placeholder = '請輸入 08:45 日盤開盤點...';
+                els.labelRangeTitle.textContent = '昨日日盤震幅：';
+                els.resultHeading.textContent = '日盤點位';
+                els.centerAxisLabel.textContent = '08:45 日盤開盤軸';
+
+                els.inputK1.value = '0.35';
+                els.sliderK1.value = '0.35';
+                els.inputK2.value = '0.25';
+                els.sliderK2.value = '0.25';
+                els.k1MidHint.textContent = '0.35 (日盤預設)';
+                els.k2MidHint.textContent = '0.25 (扛洗盤)';
+
+                if (showNotice) showToast('已套用日盤模式 (0.35 / 0.25)');
+            } else {
+                els.btnSessionNight.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 active:scale-95';
+                els.btnSessionDay.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white border border-transparent active:scale-95';
+                els.futuresSessionNote.innerHTML = '微台期（TMF）每點 <strong class="text-indigo-300">NT$ 10</strong>｜夜盤以 <strong>15:00 或 21:30 價位</strong>為軸，建議 <strong>01:30–02:00 前平倉</strong>。';
+
+                els.labelPrevHigh.textContent = '今日日盤最高點';
+                els.labelPrevLow.textContent = '今日日盤最低點';
+                els.labelOpen.textContent = '夜盤開盤點 / 美股開盤點(22:30)';
+                els.inputOpen.placeholder = '請輸入 15:00 或 22:30 基準點...';
+                els.labelRangeTitle.textContent = '今日日盤震幅：';
+                els.resultHeading.textContent = '夜盤點位';
+                els.centerAxisLabel.textContent = '夜盤開盤基準軸';
+
+                els.inputK1.value = '0.42';
+                els.sliderK1.value = '0.42';
+                els.inputK2.value = '0.28';
+                els.sliderK2.value = '0.28';
+                els.k1MidHint.textContent = '0.42 (夜盤預設)';
+                els.k2MidHint.textContent = '0.28 (防美股插針)';
+
+                if (showNotice) showToast('已套用夜盤模式 (0.42 / 0.28)');
+            }
+            calculateAndRender();
+        }
+
+        // 重置結果區域為空白狀態 '--'
+        function resetResultDisplays() {
+            els.summaryEffectiveRange.textContent = '--';
+            els.summaryBreakoutDist.textContent = '--';
+            els.summaryStopDist.textContent = '--';
+            els.redLineVal.textContent = '--';
+            els.yellowLineVal.textContent = '--';
+            els.centerOpenVal.textContent = '--';
+            els.purpleLineVal.textContent = '--';
+            els.greenLineVal.textContent = '--';
+            els.riskRewardRatio.textContent = '--';
+
+            els.svgTextRed.textContent = '--';
+            els.svgTextYellow.textContent = '--';
+            els.svgTextOpen.textContent = '開盤 --';
+            els.svgTextPurple.textContent = '--';
+            els.svgTextGreen.textContent = '--';
+
+            els.statusIndicator.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800/90 text-slate-400 border border-slate-700/80';
+            els.statusDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+            els.statusText.textContent = '等待輸入點位';
+        }
+
+        // 核心計算與 UI 更新函式
+        function calculateAndRender() {
+            const rawHighVal = els.inputPrevHigh.value.trim();
+            const rawLowVal = els.inputPrevLow.value.trim();
+            const rawOpenVal = els.inputOpen.value.trim();
+
+            const prevHigh = parseFloat(rawHighVal);
+            const prevLow = parseFloat(rawLowVal);
+            const openPrice = parseFloat(rawOpenVal);
+            const contracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+
+            // 更新每 100 點台幣盈虧顯示 (每點 10 元)
+            els.per100PtsNtd.textContent = `NT$ ${(contracts * 1000).toLocaleString()}`;
+
+            const k1 = parseFloat(els.inputK1.value) || 0;
+            const k2 = parseFloat(els.inputK2.value) || 0;
+
+            // 更新 SVG 黃線與紫線的比例位置
+            updateSvgStopPositions(k1, k2);
+
+            // 驗證高低點
+            let rawRange = NaN;
+            if (rawHighVal !== '' && rawLowVal !== '' && !isNaN(prevHigh) && !isNaN(prevLow)) {
+                if (prevHigh <= prevLow) {
+                    els.displayRawRange.textContent = '輸入異常';
+                    els.rangeErrorWarning.classList.remove('hidden');
+                    els.extremeWarning.classList.add('hidden');
+                    resetResultDisplays();
+                    return;
+                } else {
+                    els.rangeErrorWarning.classList.add('hidden');
+                    rawRange = prevHigh - prevLow;
+                    els.displayRawRange.textContent = `${formatNumber(rawRange)} 點`;
+
+                    if (rawRange > 1500) {
+                        els.extremeWarning.classList.remove('hidden');
+                    } else {
+                        els.extremeWarning.classList.add('hidden');
+                    }
+                }
+            } else {
+                els.displayRawRange.textContent = '--';
+                els.rangeErrorWarning.classList.add('hidden');
+                els.extremeWarning.classList.add('hidden');
+            }
+
+            // 檢查必要條件是否齊全
+            if (isNaN(rawRange) || isNaN(openPrice) || rawOpenVal === '' || openPrice <= 0) {
+                resetResultDisplays();
+                if (!isNaN(rawRange)) {
+                    const bDist = rawRange * k1;
+                    const sDist = rawRange * k2;
+                    const totalStopPts = bDist + sDist;
+
+                    if (activePage === 'futures') {
+                        const maxLossNtd = Math.round(totalStopPts * 10 * contracts);
+                        els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
+                    } else {
+                        els.summaryEffectiveRange.textContent = `${Math.round(totalStopPts)} 點`;
+                    }
+                    els.summaryBreakoutDist.textContent = `+${formatNumber(bDist)}`;
+                    els.summaryStopDist.textContent = `±${formatNumber(sDist)}`;
+                }
+                return;
+            }
+
+            // 全部數據齊全，執行精準計算
+            const breakoutDist = rawRange * k1;
+            const stopDist = rawRange * k2;
+            const totalStopFromEntry = breakoutDist + stopDist;
+
+            if (activePage === 'futures') {
+                const maxLossNtd = Math.round(totalStopFromEntry * 10 * contracts);
+                els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
+                els.summaryBreakoutDist.textContent = `+${Math.round(breakoutDist).toLocaleString()} 點`;
+                els.summaryStopDist.textContent = `±${Math.round(stopDist).toLocaleString()} 點`;
+            } else {
+                els.summaryEffectiveRange.textContent = `${Math.round(totalStopFromEntry)} 點`;
+                els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)}`;
+                els.summaryStopDist.textContent = `±${formatNumber(stopDist)}`;
+            }
+
+            els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
+
+            // 計算四條線點位
+            const redLine = openPrice + breakoutDist;
+            const yellowLine = openPrice + stopDist;
+            const purpleLine = openPrice - stopDist;
+            const greenLine = openPrice - breakoutDist;
+
+            if (activePage === 'futures') {
+                els.redLineVal.textContent = Math.round(redLine).toLocaleString('en-US');
+                els.yellowLineVal.textContent = Math.round(yellowLine).toLocaleString('en-US');
+                els.centerOpenVal.textContent = Math.round(openPrice).toLocaleString('en-US');
+                els.purpleLineVal.textContent = Math.round(purpleLine).toLocaleString('en-US');
+                els.greenLineVal.textContent = Math.round(greenLine).toLocaleString('en-US');
+            } else {
+                els.redLineVal.textContent = formatNumber(redLine);
+                els.yellowLineVal.textContent = formatNumber(yellowLine);
+                els.centerOpenVal.textContent = formatNumber(openPrice);
+                els.purpleLineVal.textContent = formatNumber(purpleLine);
+                els.greenLineVal.textContent = formatNumber(greenLine);
+            }
+
+            // 更新 SVG 數字標籤
+            els.svgTextRed.textContent = Math.round(redLine).toLocaleString();
+            els.svgTextYellow.textContent = Math.round(yellowLine).toLocaleString();
+            els.svgTextOpen.textContent = `開 ${Math.round(openPrice).toLocaleString()}`;
+            els.svgTextPurple.textContent = Math.round(purpleLine).toLocaleString();
+            els.svgTextGreen.textContent = Math.round(greenLine).toLocaleString();
+
+            // 狀態指示燈切換為計算完成
+            els.statusIndicator.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-400/10 text-amber-200 border border-amber-400/30';
+            els.statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse';
+            els.statusText.textContent = '即時計算完成';
+        }
+
+        // 更新 SVG 黃線與紫線的相對視覺位置
+        function updateSvgStopPositions(k1, k2) {
+            const centerY = 170;
+            const maxOffset = 125;
+            let ratio = k1 > 0 ? Math.min(1, Math.max(0.1, k2 / k1)) : 0.45;
+            const stopOffset = maxOffset * ratio;
+
+            els.svgGroupYellow.setAttribute('transform', `translate(0, ${centerY - stopOffset})`);
+            els.svgGroupPurple.setAttribute('transform', `translate(0, ${centerY + stopOffset})`);
+        }
+
+        // 顯示 Toast 提示訊息
+        let toastTimer = null;
+        function showToast(msg) {
+            els.toastMessage.textContent = msg;
+            els.toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // 剪貼簿複製通用函式 (相容 iOS Safari 與 iFrame 環境)
+        function copyTextToClipboard(text, successMsg) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // 點擊單一卡片複製純數字點位 (無逗號)
+        window.copySinglePrice = function(elementId, labelName) {
+            const rawText = document.getElementById(elementId).textContent;
+            if (!rawText || rawText === '--') {
+                showToast('尚未計算出點位，請先輸入基礎數據');
+                return;
+            }
+            const cleanNumber = rawText.replace(/,/g, '');
+            copyTextToClipboard(cleanNumber, `已複製 ${labelName}：${cleanNumber}`);
+        };
+
+        // 綁定事件監聽器
+        function initEvents() {
+            // 策略頁面切換
+            els.btnPage00631L.addEventListener('click', () => switchStrategyPage('stock'));
+            els.btnPageFutures.addEventListener('click', () => switchStrategyPage('futures'));
+
+            // 期貨日盤 / 夜盤時段切換
+            els.btnSessionDay.addEventListener('click', () => applyFuturesSession('day', true));
+            els.btnSessionNight.addEventListener('click', () => applyFuturesSession('night', true));
+
+            // 價格與口數輸入監聽
+            const inputs = [els.inputOpen, els.inputPrevHigh, els.inputPrevLow, els.inputContracts];
+            inputs.forEach(input => {
+                input.addEventListener('input', calculateAndRender);
+            });
+
+            // 口數加減按鈕
+            els.btnDecContracts.addEventListener('click', () => {
+                const current = parseInt(els.inputContracts.value, 10) || 1;
+                if (current > 1) {
+                    els.inputContracts.value = current - 1;
+                    calculateAndRender();
+                }
+            });
+            els.btnIncContracts.addEventListener('click', () => {
+                const current = parseInt(els.inputContracts.value, 10) || 1;
+                els.inputContracts.value = Math.min(100, current + 1);
+                calculateAndRender();
+            });
+
+            // 係數 k1 雙向同步
+            els.sliderK1.addEventListener('input', (e) => {
+                els.inputK1.value = parseFloat(e.target.value).toFixed(2);
+                calculateAndRender();
+            });
+            els.inputK1.addEventListener('input', (e) => {
+                els.sliderK1.value = e.target.value;
+                calculateAndRender();
+            });
+
+            // 係數 k2 雙向同步
+            els.sliderK2.addEventListener('input', (e) => {
+                els.inputK2.value = parseFloat(e.target.value).toFixed(2);
+                calculateAndRender();
+            });
+            els.inputK2.addEventListener('input', (e) => {
+                els.sliderK2.value = e.target.value;
+                calculateAndRender();
+            });
+
+            // 快速預設係數按鈕
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const label = btn.getAttribute('data-label');
+                    if (label === '日盤黃金') {
+                        applyFuturesSession('day', true);
+                        return;
+                    }
+                    if (label === '夜盤防洗盤') {
+                        applyFuturesSession('night', true);
+                        return;
+                    }
+                    const k1 = btn.getAttribute('data-k1');
+                    const k2 = btn.getAttribute('data-k2');
+                    els.inputK1.value = k1;
+                    els.sliderK1.value = k1;
+                    els.inputK2.value = k2;
+                    els.sliderK2.value = k2;
+                    if (label === '穩健') {
+                        els.k1MidHint.textContent = '0.45 (預設)';
+                        els.k2MidHint.textContent = '0.20 (預設)';
+                    } else if (label === '積極') {
+                        els.k1MidHint.textContent = '0.35 (預設)';
+                        els.k2MidHint.textContent = '0.15 (預設)';
+                    }
+                    calculateAndRender();
+                    showToast(`已套用${label}模式：突破 ${k1} / 防守 ${k2}`);
+                });
+            });
+
+            // 一鍵清空全部價格輸入框並將游標對焦至最高點
+            els.btnClearAll.addEventListener('click', () => {
+                els.inputPrevHigh.value = '';
+                els.inputPrevLow.value = '';
+                els.inputOpen.value = '';
+                els.inputPrevHigh.focus();
+                calculateAndRender();
+                showToast('已清空所有輸入框');
+            });
+
+            // 複製完整今日點位表
+            els.btnCopyAll.addEventListener('click', () => {
+                const openText = els.centerOpenVal.textContent;
+                if (openText === '--') {
+                    showToast('請先輸入高低點與開盤點');
+                    return;
+                }
+
+                let summaryLines = [];
+                if (activePage === 'futures') {
+                    const sessionLabel = activeSession === 'day' ? '日盤 08:45–13:45' : '夜盤 15:00–05:00';
+                    const contracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+                    const closeRule = activeSession === 'day' ? '13:40 前日盤平倉' : '01:30–02:00 前平倉休息';
+                    summaryLines = [
+                        `【期貨微台策略 TMF｜${sessionLabel}】`,
+                        `🔴 紅線 (買進做多)：${els.redLineVal.textContent}`,
+                        `🟡 黃線 (空單停損)：${els.yellowLineVal.textContent}`,
+                        `⚪ 開盤基準軸：${openText}`,
+                        `🟣 紫線 (多單停損)：${els.purpleLineVal.textContent}`,
+                        `🟢 綠線 (放空做空)：${els.greenLineVal.textContent}`,
+                        `📊 口數：${contracts} 口 (10元/點)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
+                        `⏰ ${closeRule} (波動係數 1=${els.inputK1.value} / 2=${els.inputK2.value})`
+                    ];
+                } else {
+                    summaryLines = [
+                        `【加權指當沖計算】`,
+                        `🔴 紅線 (現股買進做多)：${els.redLineVal.textContent}`,
+                        `🟡 黃線 (買進回補空單)：${els.yellowLineVal.textContent}`,
+                        `⚪ 今日開盤基準軸：${openText}`,
+                        `🟣 紫線 (賣出平倉多單)：${els.purpleLineVal.textContent}`,
+                        `🟢 綠線 (先賣後買放空)：${els.greenLineVal.textContent}`,
+                        `⏰ 13:25 前全數當沖平倉／回補`,
+                        `(波動係數 1=${els.inputK1.value} / 2=${els.inputK2.value})`
+                    ];
+                }
+
+                copyTextToClipboard(summaryLines.join('\n'), '已複製！');
+            });
+        }
+
+        // 初始化執行：確保載入時為純空白狀態
+        window.addEventListener('DOMContentLoaded', () => {
+            els.inputPrevHigh.value = '';
+            els.inputPrevLow.value = '';
+            els.inputOpen.value = '';
+            els.inputContracts.value = '1';
+            initEvents();
+            calculateAndRender();
+        });
+    </script>
+</body>
+</html>
