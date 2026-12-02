@@ -525,11 +525,78 @@
         /**
          * 加權指當沖計算（00631L 現股當沖 ＋ 期貨微台策略 TMF）
          * DESIGNED BY VIVIAN
-         * 每次開啟皆保持純淨空白狀態，不預填價格
+         * 各模式與日夜盤各自獨立保存點位與係數
          */
 
         let activePage = 'stock'; // 'stock' (00631L 現股當沖) 或 'futures' (期貨微台策略)
         let activeSession = 'day'; // 'day' (日盤 08:45-13:45) 或 'night' (夜盤 15:00-05:00)
+
+        // 各模式獨立狀態庫（不互相共用、不覆蓋）
+        const modeStates = {
+            stock: {
+                prevHigh: '',
+                prevLow: '',
+                openPrice: '',
+                k1: '0.45',
+                k2: '0.20',
+                k1Hint: '0.45 (預設)',
+                k2Hint: '0.20 (預設)',
+                contracts: '1'
+            },
+            futures_day: {
+                prevHigh: '',
+                prevLow: '',
+                openPrice: '',
+                k1: '0.35',
+                k2: '0.25',
+                k1Hint: '0.35 (日盤預設)',
+                k2Hint: '0.25 (扛洗盤)',
+                contracts: '1'
+            },
+            futures_night: {
+                prevHigh: '',
+                prevLow: '',
+                openPrice: '',
+                k1: '0.42',
+                k2: '0.28',
+                k1Hint: '0.42 (夜盤預設)',
+                k2Hint: '0.28 (防美股插針)',
+                contracts: '1'
+            }
+        };
+
+        function getCurrentStateKey() {
+            return activePage === 'stock' ? 'stock' : `futures_${activeSession}`;
+        }
+
+        function saveCurrentState() {
+            const key = getCurrentStateKey();
+            const st = modeStates[key];
+            if (!st) return;
+            st.prevHigh = els.inputPrevHigh.value;
+            st.prevLow = els.inputPrevLow.value;
+            st.openPrice = els.inputOpen.value;
+            st.k1 = els.inputK1.value;
+            st.k2 = els.inputK2.value;
+            st.k1Hint = els.k1MidHint.textContent;
+            st.k2Hint = els.k2MidHint.textContent;
+            st.contracts = els.inputContracts.value;
+        }
+
+        function loadStateToInputs(key) {
+            const st = modeStates[key];
+            if (!st) return;
+            els.inputPrevHigh.value = st.prevHigh;
+            els.inputPrevLow.value = st.prevLow;
+            els.inputOpen.value = st.openPrice;
+            els.inputK1.value = st.k1;
+            els.sliderK1.value = st.k1;
+            els.inputK2.value = st.k2;
+            els.sliderK2.value = st.k2;
+            els.k1MidHint.textContent = st.k1Hint;
+            els.k2MidHint.textContent = st.k2Hint;
+            els.inputContracts.value = st.contracts || '1';
+        }
 
         const els = {
             // 頁面與時段切換按鈕
@@ -639,10 +706,8 @@
             });
         }
 
-        // 切換「00631L 現股當沖」或「期貨微台策略」
-        function switchStrategyPage(page) {
-            activePage = page;
-
+        // 更新現貨 / 期貨介面文案與顯示
+        function applyPageUI(page) {
             if (page === 'stock') {
                 els.btnPage00631L.setAttribute('aria-selected', 'true');
                 els.btnPageFutures.setAttribute('aria-selected', 'false');
@@ -683,21 +748,12 @@
                 els.svgBullLabel.textContent = '▲ 現股買進 00631L';
                 els.svgBearLabel.textContent = '▼ 先賣放空 00631L';
 
-                els.inputK1.value = '0.45';
-                els.sliderK1.value = '0.45';
-                els.inputK2.value = '0.20';
-                els.sliderK2.value = '0.20';
-                els.k1MidHint.textContent = '0.45 (預設)';
-                els.k2MidHint.textContent = '0.20 (預設)';
                 els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">昨日震幅超過 1,500 點！</span>屬於高波動極端盤，若門檻過寬可切換為 <span class="font-semibold text-white">積極 (0.35 / 0.15)</span> 縮窄進場距離。';
 
                 els.card1Label.textContent = '單筆停損總距';
                 els.card1Sub.textContent = '進場至防守總停損';
                 els.card2Sub.textContent = '開盤至紅/綠線距離';
                 els.card3Sub.textContent = '開盤至黃/紫線距離';
-
-                showToast('已切換至：現貨加權 (00631L)');
-                calculateAndRender();
             } else {
                 els.btnPageFutures.setAttribute('aria-selected', 'true');
                 els.btnPage00631L.setAttribute('aria-selected', 'false');
@@ -739,15 +795,12 @@
 
                 els.extremeWarningText.innerHTML = '<span class="font-bold text-amber-300">震幅超過 1,500 點！</span>屬於高波動極端盤，請留意單筆停損台幣金額與口數控管。';
 
-                applyFuturesSession(activeSession, false);
-                showToast('已切換至：期貨微台 (TMF)');
+                applySessionUI(activeSession);
             }
         }
 
-        // 切換期貨微台「日盤」或「夜盤」時段
-        function applyFuturesSession(session, showNotice = true) {
-            activeSession = session;
-
+        // 更新期貨日盤 / 夜盤介面文案與按鈕樣式（不覆蓋已儲存的點位與係數）
+        function applySessionUI(session) {
             els.inputPrevHigh.placeholder = '例如：42541';
             els.inputPrevLow.placeholder = '例如：41004';
 
@@ -763,15 +816,6 @@
                 els.labelRangeTitle.textContent = '昨日日盤震幅：';
                 els.resultHeading.textContent = '日盤點位';
                 els.centerAxisLabel.textContent = '08:45 日盤開盤軸';
-
-                els.inputK1.value = '0.35';
-                els.sliderK1.value = '0.35';
-                els.inputK2.value = '0.25';
-                els.sliderK2.value = '0.25';
-                els.k1MidHint.textContent = '0.35 (日盤預設)';
-                els.k2MidHint.textContent = '0.25 (扛洗盤)';
-
-                if (showNotice) showToast('已套用日盤模式 (0.35 / 0.25)');
             } else {
                 els.btnSessionNight.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 active:scale-95';
                 els.btnSessionDay.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white border border-transparent active:scale-95';
@@ -784,17 +828,39 @@
                 els.labelRangeTitle.textContent = '今日日盤震幅：';
                 els.resultHeading.textContent = '夜盤點位';
                 els.centerAxisLabel.textContent = '夜盤開盤基準軸';
+            }
+        }
 
-                els.inputK1.value = '0.42';
-                els.sliderK1.value = '0.42';
-                els.inputK2.value = '0.28';
-                els.sliderK2.value = '0.28';
-                els.k1MidHint.textContent = '0.42 (夜盤預設)';
-                els.k2MidHint.textContent = '0.28 (防美股插針)';
+        // 切換「00631L 現股當沖」或「期貨微台策略」
+        function switchStrategyPage(page) {
+            if (activePage === page) return;
+            saveCurrentState();
+            activePage = page;
+            applyPageUI(page);
+            loadStateToInputs(getCurrentStateKey());
+            calculateAndRender();
+            showToast(page === 'stock' ? '已切換至：現貨加權 (00631L)' : '已切換至：期貨微台 (TMF)');
+        }
 
-                if (showNotice) showToast('已套用夜盤模式 (0.42 / 0.28)');
+        // 切換期貨微台「日盤」或「夜盤」時段
+        function applyFuturesSession(session, showNotice = true) {
+            if (activePage === 'futures' && activeSession === session) {
+                applySessionUI(session);
+                calculateAndRender();
+                return;
+            }
+            if (activePage === 'futures') {
+                saveCurrentState();
+            }
+            activeSession = session;
+            if (activePage === 'futures') {
+                applySessionUI(session);
+                loadStateToInputs(getCurrentStateKey());
             }
             calculateAndRender();
+            if (showNotice) {
+                showToast(session === 'day' ? '已切換至日盤模式' : '已切換至夜盤模式');
+            }
         }
 
         // 重置結果區域為空白狀態 '--'
@@ -822,6 +888,8 @@
 
         // 核心計算與 UI 更新函式
         function calculateAndRender() {
+            saveCurrentState();
+
             const rawHighVal = els.inputPrevHigh.value.trim();
             const rawLowVal = els.inputPrevLow.value.trim();
             const rawOpenVal = els.inputOpen.value.trim();
@@ -1025,11 +1093,25 @@
                 btn.addEventListener('click', () => {
                     const label = btn.getAttribute('data-label');
                     if (label === '日盤黃金') {
-                        applyFuturesSession('day', true);
+                        els.inputK1.value = '0.35';
+                        els.sliderK1.value = '0.35';
+                        els.inputK2.value = '0.25';
+                        els.sliderK2.value = '0.25';
+                        els.k1MidHint.textContent = '0.35 (日盤預設)';
+                        els.k2MidHint.textContent = '0.25 (扛洗盤)';
+                        calculateAndRender();
+                        showToast('已套用日盤係數 (0.35 / 0.25)');
                         return;
                     }
                     if (label === '夜盤防洗盤') {
-                        applyFuturesSession('night', true);
+                        els.inputK1.value = '0.42';
+                        els.sliderK1.value = '0.42';
+                        els.inputK2.value = '0.28';
+                        els.sliderK2.value = '0.28';
+                        els.k1MidHint.textContent = '0.42 (夜盤預設)';
+                        els.k2MidHint.textContent = '0.28 (防美股插針)';
+                        calculateAndRender();
+                        showToast('已套用夜盤係數 (0.42 / 0.28)');
                         return;
                     }
                     const k1 = btn.getAttribute('data-k1');
@@ -1050,15 +1132,17 @@
                 });
             });
 
+            // 一鍵清空目前模式價格輸入框
             els.btnClearAll.addEventListener('click', () => {
                 els.inputPrevHigh.value = '';
                 els.inputPrevLow.value = '';
                 els.inputOpen.value = '';
                 els.inputPrevHigh.focus();
                 calculateAndRender();
-                showToast('已清空所有輸入框');
+                showToast('已清空目前模式輸入框');
             });
 
+            // 複製完整今日點位表
             els.btnCopyAll.addEventListener('click', () => {
                 const openText = els.centerOpenVal.textContent;
                 if (openText === '--') {
@@ -1099,10 +1183,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            els.inputPrevHigh.value = '';
-            els.inputPrevLow.value = '';
-            els.inputOpen.value = '';
-            els.inputContracts.value = '1';
+            loadStateToInputs('stock');
             initEvents();
             calculateAndRender();
         });
