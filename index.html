@@ -180,7 +180,7 @@ input[type="range"].range-track-k3:focus-visible {
             </div>
 
             <p class="text-xs text-slate-400 leading-relaxed">
-                請輸入您的專屬授權序號以解鎖「當沖小幫手」。驗證通過後將自動綁定記憶於本機瀏覽器，下次開啟免重複輸入。
+                請輸入您的專屬授權序號以解鎖「當沖小幫手」。驗證通過後將綁定本機裝置，並由伺服器定期確認授權狀態。
             </p>
 
             <div class="space-y-2">
@@ -208,7 +208,7 @@ input[type="range"].range-track-k3:focus-visible {
             </button>
 
             <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-                <span>本機離線驗證 • 支援永久記憶</span>
+                <span>線上授權驗證 • 裝置綁定管理</span>
                 <span>需要購買序號請聯繫開發者</span>
             </div>
         </div>
@@ -1139,97 +1139,315 @@ input[type="range"].range-track-k3:focus-visible {
         </div>
     </div>
  <script>
-        /**
-         * 加權指當沖計算（加權 ETF 現股當沖 ＋ 期貨微台 TMF ＋ 個股當沖）
-         * DESIGNED BY VIVIAN
-         */
+        
+// ==================== Supabase 線上授權模組 ====================
 
-        // ==================== 授權序號驗證模組 ====================
-        const LICENSE_STORAGE_KEY = 'vivian_trading_license_v1';
-        const LICENSE_SALT = 'VIVIAN::TRADE::2026::LOCK';
+const LICENSE_STORAGE_KEY = 'vivian_trading_license_v1';
+const DEVICE_STORAGE_KEY = 'vivian_trading_device_id_v1';
 
-        const VALID_LICENSE_HASHES = new Set([
-	  '57f4f38f4df8c45f', // VIVIAN-2026-VIP01
-      'f4c72553edba867e', // VIVIAN-2026-VIP03
-      '7cf3dde920849a61', // VIVIAN-2026-VIP05
-      '9c3f291b1a87d551', // VIVIAN-2026-VIP07
-      '4e5165431b37dcd6', // VIVIAN-2026-VIP09
-        ]);
+const LICENSE_API_URL =
+    'https://ptpxtwvrvpbmrrjkixrr.supabase.co/functions/v1/hyper-function';
 
-        function computeLicenseSignature(rawKey) {
-            const normalized = String(rawKey || '').trim().toUpperCase();
-            const payload = LICENSE_SALT + '|' + normalized;
-            let h1 = 0xdeadbeef ^ payload.length;
-            let h2 = 0x41c6ce57 ^ payload.length;
-            for (let i = 0; i < payload.length; i++) {
-                const ch = payload.charCodeAt(i);
-                h1 = Math.imul(h1 ^ ch, 2654435761);
-                h2 = Math.imul(h2 ^ ch, 1597334677);
-            }
-            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-            return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+const SUPABASE_ANON_KEY =
+    'sb_publishable_jvfneAgd3Q-Ekgm9_wb8cA_VQOxhfgl';
+
+const LICENSE_SALT = 'VIVIAN::TRADE::2026::LOCK';
+
+function computeLicenseSignature(rawKey) {
+    const normalized = String(rawKey || '').trim().toUpperCase();
+    const payload = LICENSE_SALT + '|' + normalized;
+
+    let h1 = 0xdeadbeef ^ payload.length;
+    let h2 = 0x41c6ce57 ^ payload.length;
+
+    for (let i = 0; i < payload.length; i++) {
+        const ch = payload.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507)
+        ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507)
+        ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+
+    return (h2 >>> 0).toString(16).padStart(8, '0')
+        + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+
+// 每個瀏覽器建立固定裝置識別碼
+function getDeviceId() {
+    let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+
+    if (!id) {
+        id = crypto.randomUUID
+            ? crypto.randomUUID()
+            : Array.from(crypto.getRandomValues(new Uint8Array(32)))
+                .map(x => x.toString(16).padStart(2, '0'))
+                .join('');
+
+        localStorage.setItem(DEVICE_STORAGE_KEY, id);
+    }
+
+    return id;
+}
+
+// 將裝置識別碼轉為 SHA-256
+async function getDeviceHash() {
+    const deviceId = getDeviceId();
+    const encoded = new TextEncoder().encode(deviceId);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+
+    return Array.from(new Uint8Array(digest))
+        .map(x => x.toString(16).padStart(2, '0'))
+        .join('');
+}
+
+// 呼叫伺服器驗證授權
+async function activateLicenseOnline(licenseHash, resetVersion = null) {
+    try {
+        const deviceHash = await getDeviceHash();
+
+        const response = await fetch(LICENSE_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_ANON_KEY
+            },
+            body: JSON.stringify({
+                license_hash: licenseHash,
+                device_hash: deviceHash,
+                device_label:
+                    (navigator.platform || 'Unknown Device').slice(0, 80),
+                reset_version: resetVersion
+            })
+        });
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch {
+            return { ok: false, code: 'server_error' };
         }
 
-        function isLicenseAuthorized() {
-            try {
-                const saved = JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY) || 'null');
-                if (!saved || !saved.sig) return false;
-                return VALID_LICENSE_HASHES.has(saved.sig);
-            } catch (e) {
-                return false;
-            }
+        if (!response.ok) {
+            return {
+                ok: false,
+                code: result.code || 'server_error'
+            };
         }
 
-        function unlockAppUI() {
-            document.getElementById('licenseOverlay').classList.add('hidden');
-            document.getElementById('appMainContainer').classList.remove('hidden');
+        // RPC 回傳資料可能是 JSON 物件或陣列
+        if (Array.isArray(result)) {
+            result = result[0];
         }
 
-        function verifyLicenseKey() {
-            const inputEl = document.getElementById('licenseInput');
-            const errorEl = document.getElementById('licenseErrorMsg');
-            const cardEl = document.getElementById('licenseCard');
-            const rawVal = inputEl.value.trim().toUpperCase();
-
-            if (!rawVal) {
-                errorEl.textContent = '請先輸入授權序號。';
-                errorEl.classList.remove('hidden');
-                cardEl.classList.remove('shake-box');
-                void cardEl.offsetWidth;
-                cardEl.classList.add('shake-box');
-                return;
-            }
-
-            const sig = computeLicenseSignature(rawVal);
-            if (VALID_LICENSE_HASHES.has(sig)) {
-                try {
-                    localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify({
-                        sig,
-                        activatedAt: new Date().toISOString()
-                    }));
-                } catch (e) {}
-                errorEl.classList.add('hidden');
-                unlockAppUI();
-            } else {
-                errorEl.textContent = '序號無效或輸入有誤，請檢查後重新輸入。';
-                errorEl.classList.remove('hidden');
-                cardEl.classList.remove('shake-box');
-                void cardEl.offsetWidth;
-                cardEl.classList.add('shake-box');
-            }
+        if (result && result.ok === true) {
+            return result;
         }
 
-        function lockAppForTesting() {
-            if (!confirm('確定要重新鎖定畫面並清除本機授權記憶嗎？')) return;
-            try {
-                localStorage.removeItem(LICENSE_STORAGE_KEY);
-            } catch (e) {}
-            document.getElementById('licenseInput').value = '';
-            document.getElementById('licenseErrorMsg').classList.add('hidden');
-            document.getElementById('appMainContainer').classList.add('hidden');
-            document.getElementById('licenseOverlay').classList.remove('hidden');
+        return {
+            ok: false,
+            code: result?.code || 'invalid'
+        };
+
+    } catch (error) {
+        console.error('License verification error:', error);
+        return { ok: false, code: 'network_error' };
+    }
+}
+
+function getSavedLicense() {
+    try {
+        return JSON.parse(
+            localStorage.getItem(LICENSE_STORAGE_KEY) || 'null'
+        );
+    } catch {
+        return null;
+    }
+}
+
+function saveLicense(sig, resetVersion) {
+    localStorage.setItem(
+        LICENSE_STORAGE_KEY,
+        JSON.stringify({
+            sig,
+            resetVersion,
+            activatedAt: new Date().toISOString(),
+            lastCheckedAt: new Date().toISOString()
+        })
+    );
+}
+
+function unlockAppUI() {
+    document.getElementById('licenseOverlay').classList.add('hidden');
+    document.getElementById('appMainContainer').classList.remove('hidden');
+}
+
+function lockAppUI() {
+    document.getElementById('appMainContainer').classList.add('hidden');
+    document.getElementById('licenseOverlay').classList.remove('hidden');
+}
+
+// 首次輸入序號：向伺服器申請綁定
+async function verifyLicenseKey() {
+    const inputEl = document.getElementById('licenseInput');
+    const errorEl = document.getElementById('licenseErrorMsg');
+    const cardEl = document.getElementById('licenseCard');
+    const button = document.querySelector('#licenseCard button');
+
+    const rawVal = inputEl.value.trim().toUpperCase();
+
+    function showError(message) {
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+        cardEl.classList.remove('shake-box');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('shake-box');
+    }
+
+    if (!rawVal) {
+        showError('請先輸入授權序號。');
+        return;
+    }
+
+    if (!/^[A-Z0-9-]{8,60}$/.test(rawVal)) {
+        showError('授權序號格式不正確。');
+        return;
+    }
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = '正在驗證...';
+    }
+
+    try {
+        const sig = computeLicenseSignature(rawVal);
+
+        // 手動重新輸入時不沿用舊 reset_version，
+        // 讓伺服器判斷是否允許重新綁定。
+        const result = await activateLicenseOnline(sig, null);
+
+        if (result.ok === true) {
+            const version =
+                result.reset_version ??
+                result.current_reset_version ??
+                1;
+
+            saveLicense(sig, version);
+
+            errorEl.classList.add('hidden');
+            inputEl.value = '';
+            unlockAppUI();
+            return;
         }
+
+        const messages = {
+            invalid: '授權序號不存在，請確認輸入是否正確。',
+            disabled: '此授權序號目前已停用，請聯繫管理員。',
+            expired: '此授權序號已到期。',
+            device_limit: '此授權序號已達裝置綁定上限。',
+            reset_required: '此裝置授權已重置，請重新輸入序號啟用。',
+            network_error: '目前無法連線驗證，請確認網路後重試。',
+            server_error: '伺服器暫時發生錯誤，請稍後重試。'
+        };
+
+        showError(messages[result.code] || '授權驗證失敗，請稍後重試。');
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = '立即驗證並解鎖系統';
+        }
+    }
+}
+
+// 開啟網頁時重新向伺服器驗證
+async function isLicenseAuthorized() {
+    const saved = getSavedLicense();
+
+    if (!saved || !saved.sig) {
+        return false;
+    }
+
+    const result = await activateLicenseOnline(
+        saved.sig,
+        saved.resetVersion ?? null
+    );
+
+    if (result.ok === true) {
+        const version =
+            result.reset_version ??
+            result.current_reset_version ??
+            saved.resetVersion ??
+            1;
+
+        saveLicense(saved.sig, version);
+        return true;
+    }
+
+    if (result.code === 'network_error' ||
+        result.code === 'server_error') {
+        return false;
+    }
+
+    // 已停用、到期、重置或無效：清除本機授權
+    localStorage.removeItem(LICENSE_STORAGE_KEY);
+    return false;
+}
+
+// 定期重新驗證，讓管理端停用能生效
+let licenseCheckTimer = null;
+
+function startLicenseRecheck() {
+    if (licenseCheckTimer) {
+        clearInterval(licenseCheckTimer);
+    }
+
+    licenseCheckTimer = setInterval(async () => {
+        const saved = getSavedLicense();
+        if (!saved) return;
+
+        const result = await activateLicenseOnline(
+            saved.sig,
+            saved.resetVersion ?? null
+        );
+
+        if (result.ok === true) {
+            saveLicense(
+                saved.sig,
+                result.reset_version ??
+                result.current_reset_version ??
+                saved.resetVersion ??
+                1
+            );
+            return;
+        }
+
+        if (!['network_error', 'server_error'].includes(result.code)) {
+            localStorage.removeItem(LICENSE_STORAGE_KEY);
+            lockAppUI();
+            document.getElementById('licenseErrorMsg').textContent =
+                '授權已失效，請重新輸入序號。';
+            document.getElementById('licenseErrorMsg').classList.remove('hidden');
+        }
+    }, 6 * 60 * 60 * 1000);
+}
+
+// 手動鎖定：只清除授權，不動交易資料
+function lockAppForTesting() {
+    if (!confirm('確定要重新鎖定並重新輸入授權序號嗎？')) return;
+
+    localStorage.removeItem(LICENSE_STORAGE_KEY);
+
+    document.getElementById('licenseInput').value = '';
+    document.getElementById('licenseErrorMsg').classList.add('hidden');
+
+    lockAppUI();
+}
+
 
         const STORAGE_KEYS = {
             stock_trades: 'vivian_etf_stock_trades_v1',
@@ -3097,17 +3315,27 @@ input[type="range"].range-track-k3:focus-visible {
             });
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            loadAllStorage();
-            if (isLicenseAuthorized()) {
-                unlockAppUI();
-            }
-            els.inputTradeDate.value = getTodayStr();
-            applyPageUI('stock');
-            loadStateToInputs('stock');
-            initEvents();
-            calculateAndRender();
-        });
+
+window.addEventListener('DOMContentLoaded', async () => {
+    loadAllStorage();
+
+    // 啟動時先向伺服器驗證
+    const authorized = await isLicenseAuthorized();
+
+    if (authorized) {
+        unlockAppUI();
+        startLicenseRecheck();
+    } else {
+        lockAppUI();
+    }
+
+    els.inputTradeDate.value = getTodayStr();
+    applyPageUI('stock');
+    loadStateToInputs('stock');
+    initEvents();
+    calculateAndRender();
+});
+
     </script>
 </body>
 </html>
