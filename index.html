@@ -712,7 +712,7 @@ input[type="range"].range-track-k3:focus-visible {
                                     <button id="btnTakeProfitPosition" type="button" class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/45 font-bold transition active:scale-95">
                                         停利出場
                                     </button>
-                                    <button id="btnCancelPosition" type="button" class="hidden text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                                    <button id="btnCancelPosition" type="button" class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
                                         取消持倉
                                     </button>
                                 </div>
@@ -1095,7 +1095,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
                                     <div class="text-[11px] text-slate-400 mb-1">勝率</div>
                                     <div id="statMonthWinRate" class="font-mono text-lg sm:text-xl font-bold text-amber-300">0.0%</div>
-                                    <div class="text-[10px] text-slate-500 mt-0.5">0 勝 0 負 0 平</div>
+                                    <div id="statMonthRecord" class="text-[10px] text-slate-500 mt-0.5">0 勝 0 負 0 平</div>
                                 </div>
                                 <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
                                     <div class="text-[11px] text-slate-400 mb-1">平倉／停利／停損</div>
@@ -1876,7 +1876,6 @@ function lockAppForTesting() {
                 const trimmed = (rawText || '').trim();
                 if (!trimmed) return null;
 
-                // 嘗試 JSON 格式（如 Yahoo Finance chart JSON 或公開 JSON 結構）
                 if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
                     const data = JSON.parse(trimmed);
                     const result = data?.chart?.result?.[0];
@@ -1896,7 +1895,6 @@ function lockAppForTesting() {
                     }
                 }
 
-                // 嘗試 CSV / 逗號分隔列（例如日期,開,高,低,收）
                 const lines = trimmed.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
                 for (let i = lines.length - 1; i >= 0; i--) {
                     const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
@@ -2756,7 +2754,6 @@ function lockAppForTesting() {
 
         function renderJournalAndStats(preferredMonth = null) {
             const isFutures = activePage === 'futures';
-            const isStock = activePage === 'stock';
             const list = getActiveTradesList();
 
             const monthsSet = new Set(list.map(t => t.month).filter(Boolean));
@@ -2816,17 +2813,20 @@ function lockAppForTesting() {
                     ? 'font-mono text-lg sm:text-xl font-bold text-emerald-400'
                     : 'font-mono text-lg sm:text-xl font-bold text-slate-200';
 
+            const recordSummary = `${winCount}勝${lossCount}負${flatCount}平`;
             if (!isFutures) {
                 const diffSign = totalPts > 0 ? `+${totalPts.toFixed(2)}` : totalPts.toFixed(2);
-                els.statMonthPts.textContent = `累計價差 ${diffSign} 元`;
+                els.statMonthPts.textContent = `累計價差 ${diffSign} 元｜${recordSummary}`;
             } else {
                 const ptsSign = totalPts > 0 ? `+${totalPts.toFixed(1)}` : totalPts.toFixed(1);
-                els.statMonthPts.textContent = `累計 ${ptsSign} 點`;
+                els.statMonthPts.textContent = `累計 ${ptsSign} 點｜${recordSummary}`;
             }
 
             els.statMonthCount.textContent = `${count} 筆`;
             els.statMonthWinRate.textContent = `${winRate}%`;
-            els.statMonthRecord.textContent = `${winCount} 勝 ${lossCount} 負 ${flatCount} 平`;
+            if (els.statMonthRecord) {
+                els.statMonthRecord.textContent = `${winCount} 勝 ${lossCount} 負 ${flatCount} 平`;
+            }
             els.statCloseBreakdown.textContent = `收盤 ${closeCount}｜停利 ${profitCount}｜停損 ${stopCount}`;
 
             if (count === 0) {
@@ -2842,7 +2842,7 @@ function lockAppForTesting() {
                 const sideBadge = item.side === 'long'
                     ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">買進做多</span>'
                     : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">放空做空</span>';
-                const symClass = isStock ? 'text-amber-300' : 'text-sky-300';
+                const symClass = activePage === 'stock' ? 'text-amber-300' : 'text-sky-300';
                 const secondCol = !isFutures
                     ? `<span class="font-semibold ${symClass}">${escapeHtml(item.symbol || '未填代號')}</span>`
                     : (item.session === 'night' ? '夜盤' : '日盤');
@@ -3347,27 +3347,25 @@ function lockAppForTesting() {
             });
         }
 
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadAllStorage();
 
-window.addEventListener('DOMContentLoaded', async () => {
-    loadAllStorage();
+            // 啟動時先向伺服器驗證
+            const authorized = await isLicenseAuthorized();
 
-    // 啟動時先向伺服器驗證
-    const authorized = await isLicenseAuthorized();
+            if (authorized) {
+                unlockAppUI();
+                startLicenseRecheck();
+            } else {
+                lockAppUI();
+            }
 
-    if (authorized) {
-        unlockAppUI();
-        startLicenseRecheck();
-    } else {
-        lockAppUI();
-    }
-
-    els.inputTradeDate.value = getTodayStr();
-    applyPageUI('stock');
-    loadStateToInputs('stock');
-    initEvents();
-    calculateAndRender();
-});
-
+            els.inputTradeDate.value = getTodayStr();
+            applyPageUI('stock');
+            loadStateToInputs('stock');
+            initEvents();
+            calculateAndRender();
+        });
     </script>
 </body>
 </html>
