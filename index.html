@@ -174,9 +174,7 @@ input[type="range"].range-track-k3:focus-visible {
                         <p class="text-[11px] text-amber-300/80 font-mono">DESIGNED BY VIVIAN • EDITION</p>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-700 text-[10px] text-slate-400 font-medium">
-                    買斷授權版
-                </span>
+            
             </div>
 
             <p class="text-xs text-slate-400 leading-relaxed">
@@ -190,7 +188,7 @@ input[type="range"].range-track-k3:focus-visible {
                     type="text"
                     autocomplete="off"
                     spellcheck="false"
-                    placeholder="例如：VIVIAN-XXXX-XXXXX"
+                    placeholder="例如：VIVIAN-2027-XXXX-XXXX-XXXX"
                     onkeydown="if(event.key==='Enter') verifyLicenseKey()"
                     class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-sm sm:text-base font-mono uppercase tracking-wider text-white outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-600"
                 />
@@ -554,7 +552,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 </h2>
                                 <div id="presetButtons00631L" class="flex gap-1.5">
                                     <button type="button" data-label="穩健" data-k1="0.45" data-k2="0.20" data-k3="0.90" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
-                                        穩健 (0.45 / 0.20 /0.90)
+                                        穩健 (0.45 / 0.20 / 0.90)
                                     </button>
                                     <button type="button" data-label="積極" data-k1="0.35" data-k2="0.15" data-k3="0.75" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-rose-300 border border-rose-500/30 transition active:scale-95">
                                         積極 (0.35 / 0.15 / 0.75)
@@ -588,7 +586,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div>
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label for="inputK1" class="text-xs font-medium text-slate-300">
-                                            突破係數 k1（紅線 / 綠線進場）
+                                            突破係數 （紅線 / 綠線進場）
                                         </label>
                                         <div class="flex items-center gap-1.5">
                                             <input type="number" id="inputK1" inputmode="decimal" step="0.01" min="0.1" max="1.0" value="0.45"
@@ -608,7 +606,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div>
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label for="inputK2" class="text-xs font-medium text-slate-300">
-                                            防守係數 k2（黃線 / 紫線停損）
+                                            防守係數 （黃線 / 紫線停損）
                                         </label>
                                         <div class="flex items-center gap-1.5">
                                             <input type="number" id="inputK2" inputmode="decimal" step="0.01" min="0.05" max="0.5" value="0.20"
@@ -628,7 +626,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div>
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label for="inputK3" class="text-xs font-medium text-slate-300">
-                                            停利係數 k3（多 / 空停利目標）
+                                            停利係數 （多 / 空停利目標）
                                         </label>
                                         <div class="flex items-center gap-1.5">
                                             <input type="number" id="inputK3" inputmode="decimal" step="0.05" min="0.20" max="3.0" value="0.90"
