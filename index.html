@@ -2999,41 +2999,64 @@ function lockAppForTesting() {
                 return;
             }
 
-            const breakoutDist = rawRange * k1;
-            const stopDist = rawRange * k2;
-            const tpDist = rawRange * k3;
-            const totalStopFromEntry = breakoutDist + stopDist;
+            
+const breakoutDist = rawRange * k1;
+const stopDist = rawRange * k2;
+const tpDist = rawRange * k3;
+const totalStopFromEntry = breakoutDist + stopDist;
 
-            if (activePage === 'futures') {
-                const maxLossNtd = Math.round(totalStopFromEntry * 10 * qty);
-                els.summaryTpDist.textContent = `±${Math.round(tpDist).toLocaleString()} 點`;
-                els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
-                els.summaryBreakoutDist.textContent = `+${Math.round(breakoutDist).toLocaleString()} 點`;
-                els.summaryStopDist.textContent = `±${Math.round(stopDist).toLocaleString()} 點`;
-                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
-            } else if (activePage === 'equity') {
-                const maxLossNtd = Math.round(totalStopFromEntry * 1000 * qty);
-                els.summaryTpDist.textContent = `±${formatNumber(tpDist)} 元`;
-                els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
-                els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)} 元`;
-                els.summaryStopDist.textContent = `±${formatNumber(stopDist)} 元`;
-                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${formatNumber(totalStopFromEntry)} 元` : '--';
-            } else {
-                els.summaryTpDist.textContent = `±${formatNumber(tpDist)}`;
-                els.summaryEffectiveRange.textContent = `${Math.round(totalStopFromEntry)} 點`;
-                els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)}`;
-                els.summaryStopDist.textContent = `±${formatNumber(stopDist)}`;
-                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
-            }
+// 實際進場後的停利距離
+const actualProfitDist = tpDist - breakoutDist;
 
-            const longTp = openPrice + tpDist;
-            const redLine = openPrice + breakoutDist;
-            const yellowLine = openPrice + stopDist;
-            const purpleLine = openPrice - stopDist;
-            const greenLine = openPrice - breakoutDist;
-            const shortTp = openPrice - tpDist;
+// 風險報酬比：以風險 1 為基準
+const rewardRatio = totalStopFromEntry > 0 && actualProfitDist > 0
+    ? actualProfitDist / totalStopFromEntry
+    : null;
 
-            latestLevels = { longTp, shortTp, red: redLine, yellow: yellowLine, purple: purpleLine, green: greenLine };
+if (activePage === 'futures') {
+    const maxLossNtd = Math.round(totalStopFromEntry * 10 * qty);
+
+    els.summaryTpDist.textContent = actualProfitDist > 0
+        ? `+${Math.round(actualProfitDist).toLocaleString()} 點`
+        : '停利距離不足';
+
+    els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
+    els.summaryBreakoutDist.textContent = `+${Math.round(breakoutDist).toLocaleString()} 點`;
+    els.summaryStopDist.textContent = `±${Math.round(stopDist).toLocaleString()} 點`;
+
+    els.riskRewardRatio.textContent = rewardRatio !== null
+        ? `1：${rewardRatio.toFixed(2)}`
+        : '無有效報酬比';
+
+} else if (activePage === 'equity') {
+    const maxLossNtd = Math.round(totalStopFromEntry * 1000 * qty);
+    els.summaryTpDist.textContent = `±${formatNumber(tpDist)} 元`;
+    els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
+    els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)} 元`;
+    els.summaryStopDist.textContent = `±${formatNumber(stopDist)} 元`;
+    els.riskRewardRatio.textContent = totalStopFromEntry > 0
+        ? `${formatNumber(totalStopFromEntry)} 元`
+        : '--';
+
+} else {
+    els.summaryTpDist.textContent = `±${formatNumber(tpDist)}`;
+    els.summaryEffectiveRange.textContent = `${Math.round(totalStopFromEntry)} 點`;
+    els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)}`;
+    els.summaryStopDist.textContent = `±${formatNumber(stopDist)}`;
+    els.riskRewardRatio.textContent = totalStopFromEntry > 0
+        ? `${Math.round(totalStopFromEntry)} 點`
+        : '--';
+}
+
+const longTp = openPrice + tpDist;
+const redLine = openPrice + breakoutDist;
+const yellowLine = openPrice + stopDist;
+const purpleLine = openPrice - stopDist;
+const greenLine = openPrice - breakoutDist;
+const shortTp = openPrice - tpDist;
+
+latestLevels = { longTp, shortTp, red: redLine, yellow: yellowLine, purple: purpleLine, green: greenLine };
+
 
             if (activePage === 'futures') {
                 els.longTpVal.textContent = Math.round(longTp).toLocaleString('en-US');
