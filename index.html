@@ -680,7 +680,7 @@ input[type="range"].range-track-k3:focus-visible {
                         <section class="bg-slate-900/75 backdrop-blur-md rounded-2xl border border-slate-800/80 p-5 sm:p-6 shadow-2xl shadow-black/30">
                             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                                 <div class="flex flex-wrap items-center gap-3">
-                                    <h2 id="resultHeading" class="text-base sm:text-lg font-bold text-white">今日盤中點位</h2>
+                                    <h2 id="resultHeading" class="text-base sm:text-lg font-bold text-white">今日盤中關鍵點位</h2>
 
                                     <!-- 現貨加權 / 期貨微台 / 個股當沖共用：交易日期與收盤平倉按鈕 -->
                                     <div id="tradeControlsBar" class="flex flex-wrap items-center gap-2">
@@ -983,7 +983,10 @@ input[type="range"].range-track-k3:focus-visible {
                                         </div>
                                     </div>
 
-                                    <div class="flex justify-end">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <button type="button" onclick="clearTrailingStopCalc()" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-medium transition active:scale-95">
+                                            清除
+                                        </button>
                                         <button type="button" onclick="applyTrailingStopSettlement()" class="px-3.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 text-xs font-bold transition active:scale-95">
                                             帶入移動停利結算
                                         </button>
@@ -1092,7 +1095,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
                                     <div class="text-[11px] text-slate-400 mb-1">勝率</div>
                                     <div id="statMonthWinRate" class="font-mono text-lg sm:text-xl font-bold text-amber-300">0.0%</div>
-                                    <div id="statMonthRecord" class="text-[10px] text-slate-500 mt-0.5">0 勝 0 負 0 平</div>
+                                    <div class="text-[10px] text-slate-500 mt-0.5">0 勝 0 負 0 平</div>
                                 </div>
                                 <div class="bg-[#060911] rounded-xl border border-slate-800/90 p-3.5">
                                     <div class="text-[11px] text-slate-400 mb-1">平倉／停利／停損</div>
@@ -2090,6 +2093,16 @@ function lockAppForTesting() {
             return { stopPrice };
         }
 
+        function clearTrailingStopCalc() {
+            document.getElementById('tsEntryInput').value = '';
+            document.getElementById('tsExtremeInput').value = '';
+            document.getElementById('tsDrawbackInput').value = '30';
+            document.getElementById('tsMaxProfitVal').textContent = '--';
+            document.getElementById('tsStopPriceVal').textContent = '--';
+            document.getElementById('tsLockedProfitVal').textContent = '--';
+            showToast('已清除移動停利試算');
+        }
+
         function applyTrailingStopSettlement() {
             const calc = updateTrailingStopCalc();
             if (!calc) {
@@ -2105,6 +2118,26 @@ function lockAppForTesting() {
                 exitPrice: exitVal,
                 reason: '移動停利出場'
             });
+        }
+
+        function getStrategyModeLabel() {
+            const k1 = parseFloat(els.inputK1.value).toFixed(2);
+            const k2 = parseFloat(els.inputK2.value).toFixed(2);
+            const k3 = parseFloat(els.inputK3.value).toFixed(2);
+            const combo = `${k1}/${k2}/${k3}`;
+
+            const presetNames = {
+                '0.45/0.20/0.90': '穩健',
+                '0.35/0.15/0.75': '積極',
+                '0.35/0.25/0.80': '日盤',
+                '0.42/0.28/0.90': '夜盤',
+                '0.26/0.18/0.65': '高波收斂',
+                '0.40/0.20/0.85': '權值股',
+                '0.50/0.25/1.00': '熱門股'
+            };
+
+            const modeName = presetNames[combo] || '自訂模式';
+            return `${modeName} (${k1} / ${k2} / ${k3})`;
         }
 
         function applyPageUI(page) {
@@ -2335,7 +2368,7 @@ function lockAppForTesting() {
                 els.labelOpen.textContent = '08:45 日盤開盤點';
                 els.inputOpen.placeholder = '請輸入 08:45 日盤開盤點...';
                 els.labelRangeTitle.textContent = '昨日日盤震幅：';
-                els.resultHeading.textContent = '日盤點位';
+                els.resultHeading.textContent = '期貨日盤關鍵點位';
                 els.centerAxisLabel.textContent = '08:45 日盤開盤軸';
             } else {
                 els.btnSessionNight.className = 'flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 active:scale-95';
@@ -2347,7 +2380,7 @@ function lockAppForTesting() {
                 els.labelOpen.textContent = '夜盤開盤點 / 美股開盤點(22:30)';
                 els.inputOpen.placeholder = '請輸入 15:00 或 22:30 基準點...';
                 els.labelRangeTitle.textContent = '今日日盤震幅：';
-                els.resultHeading.textContent = '夜盤點位';
+                els.resultHeading.textContent = '期貨夜盤關鍵點位';
                 els.centerAxisLabel.textContent = '夜盤開盤基準軸';
             }
         }
@@ -3260,6 +3293,7 @@ function lockAppForTesting() {
                     return;
                 }
 
+                const strategyModeText = getStrategyModeLabel();
                 let summaryLines = [];
                 if (activePage === 'futures') {
                     const sessionLabel = activeSession === 'day' ? '日盤 08:45–13:45' : '夜盤 15:00–05:00';
@@ -3275,7 +3309,7 @@ function lockAppForTesting() {
                         `🟢 綠線 (放空做空)：${els.greenLineVal.textContent}`,
                         `🎯 空單停利：${els.shortTpVal.textContent}`,
                         `📊 口數：${contracts} 口 (10元/點)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
-                        `⏰ ${closeRule} (係數 k1=${els.inputK1.value} / k2=${els.inputK2.value} / k3=${els.inputK3.value})`
+                        `⏰ ${closeRule}｜策略模式：${strategyModeText}`
                     ];
                 } else if (activePage === 'equity') {
                     const sym = els.inputEquitySymbol.value.trim() || '個股當沖';
@@ -3290,7 +3324,7 @@ function lockAppForTesting() {
                         `🟢 綠線 (先賣後買放空)：${els.greenLineVal.textContent}`,
                         `🎯 空單停利：${els.shortTpVal.textContent}`,
                         `📊 張數：${sheets} 張 (${sheets * 1000}股)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
-                        `⏰ 13:25 前全數當沖沖銷 (係數 k1=${els.inputK1.value} / k2=${els.inputK2.value} / k3=${els.inputK3.value})`
+                        `⏰ 13:25 前全數當沖沖銷｜策略模式：${strategyModeText}`
                     ];
                 } else {
                     const etf = els.inputStockSymbol.value.trim() || '加權 ETF';
@@ -3305,7 +3339,7 @@ function lockAppForTesting() {
                         `🟢 綠線 (做空進場)：${els.greenLineVal.textContent}`,
                         `🎯 空單停利：${els.shortTpVal.textContent}`,
                         `📊 ETF 張數：${sheets} 張 (${sheets * 1000}股)`,
-                        `⏰ 13:25 前全數當沖平倉／回補 (係數 k1=${els.inputK1.value} / k2=${els.inputK2.value} / k3=${els.inputK3.value})`
+                        `⏰ 13:25 前全數當沖平倉／回補｜策略模式：${strategyModeText}`
                     ];
                 }
 
