@@ -3005,12 +3005,18 @@ function lockAppForTesting() {
             const totalStopFromEntry = breakoutDist + stopDist;
 
             if (activePage === 'futures') {
+                const actualProfitDist = tpDist - breakoutDist;
+                const rewardRatio = (totalStopFromEntry > 0 && actualProfitDist > 0)
+                    ? (actualProfitDist / totalStopFromEntry).toFixed(2)
+                    : '--';
                 const maxLossNtd = Math.round(totalStopFromEntry * 10 * qty);
-                els.summaryTpDist.textContent = `±${Math.round(tpDist).toLocaleString()} 點`;
+                els.summaryTpDist.textContent = actualProfitDist > 0
+                    ? `${Math.round(actualProfitDist).toLocaleString()} 點`
+                    : '--';
                 els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
                 els.summaryBreakoutDist.textContent = `+${Math.round(breakoutDist).toLocaleString()} 點`;
                 els.summaryStopDist.textContent = `±${Math.round(stopDist).toLocaleString()} 點`;
-                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
+                els.riskRewardRatio.textContent = rewardRatio !== '--' ? `1：${rewardRatio}` : '--';
             } else if (activePage === 'equity') {
                 const maxLossNtd = Math.round(totalStopFromEntry * 1000 * qty);
                 els.summaryTpDist.textContent = `±${formatNumber(tpDist)} 元`;
