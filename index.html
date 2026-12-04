@@ -917,7 +917,7 @@ input[type="range"].range-track-k3:focus-visible {
                                     </div>
 
                                     <div class="text-[11px] text-slate-400 text-center pt-2 border-t border-slate-800/80">
-                                        進場至防守停損距：<span id="riskRewardRatio" class="font-mono font-bold text-amber-200">--</span>
+                                        風險報酬比：<span id="riskRewardRatio" class="font-mono font-bold text-amber-200">--</span>
                                     </div>
                                 </div>
                             </div>
@@ -1916,16 +1916,50 @@ function lockAppForTesting() {
         }
 
         async function fetchPreviousHighLow() {
+            if (activePage === 'futures') {
+                const modeParam = activeSession === 'night' ? 'night' : 'day';
+                const sessionLabel = modeParam === 'night' ? 'TMF 夜盤' : 'TMF 日盤';
+                const apiUrl = `https://ptpxtwvrvpbmrrjkixrr.supabase.co/functions/v1/fetch-tmf-market?mode=${encodeURIComponent(modeParam)}`;
+
+                const origLabel = els.fetchBtnLabel.textContent;
+                els.btnFetchPrevRange.disabled = true;
+                els.fetchBtnLabel.textContent = '抓取中...';
+                els.fetchStatusNote.textContent = `正在向伺服器取得 ${sessionLabel} 高低點...`;
+
+                try {
+                    const rawText = await fetchWithTimeout(apiUrl, 6000);
+                    const data = JSON.parse(rawText);
+                    const highNum = parseNumericValue(data?.high);
+                    const lowNum = parseNumericValue(data?.low);
+
+                    if (!data || data.ok !== true || isNaN(highNum) || isNaN(lowNum) || highNum <= 0 || lowNum <= 0 || highNum < lowNum) {
+                        throw new Error('Invalid TMF market payload');
+                    }
+
+                    const highStr = String(Math.round(highNum));
+                    const lowStr = String(Math.round(lowNum));
+                    els.inputPrevHigh.value = highStr;
+                    els.inputPrevLow.value = lowStr;
+                    calculateAndRender();
+
+                    const dateText = data.dataDate ? `（${String(data.dataDate)}）` : '';
+                    els.fetchStatusNote.textContent = `已帶入 ${sessionLabel}${dateText} 高 ${highStr} / 低 ${lowStr}，可手動修改或填入開盤點。`;
+                    showToast(`已帶入 ${sessionLabel} 高低點`);
+                } catch (err) {
+                    els.fetchStatusNote.textContent = `目前無法自動取得 ${sessionLabel} 高低點（逾時或連線異常），原有數值已保留，請直接手動輸入。`;
+                    showToast('TMF 行情抓取失敗，請直接手動輸入高低點');
+                } finally {
+                    els.btnFetchPrevRange.disabled = false;
+                    els.fetchBtnLabel.textContent = origLabel;
+                }
+                return;
+            }
+
             let targetLabel = '加權指數';
             let candidateUrls = [];
 
             if (activePage === 'stock') {
                 targetLabel = '加權指數（大盤）';
-                candidateUrls = [
-                    'https://query1.finance.yahoo.com/v8/finance/chart/%5ETWII?range=5d&interval=1d'
-                ];
-            } else if (activePage === 'futures') {
-                targetLabel = activeSession === 'day' ? '台指／日盤基準' : '台指／夜盤基準';
                 candidateUrls = [
                     'https://query1.finance.yahoo.com/v8/finance/chart/%5ETWII?range=5d&interval=1d'
                 ];
