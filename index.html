@@ -1366,7 +1366,9 @@ async function verifyLicenseKey() {
             server_error: '伺服器暫時發生錯誤，請稍後重試。'
         };
 
-        showError(messages[result.code] || '授權驗證失敗，請稍後重試。');
+
+// 改成這樣，就能直接看到伺服器回傳的原始資料：
+showError((messages[result.code] || '授權驗證失敗') + '｜詳情：' + JSON.stringify(result));
 
     } finally {
         if (button) {
