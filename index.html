@@ -1464,6 +1464,13 @@ function lockAppForTesting() {
         let tsDirection = 'long';
         let latestLevels = { longTp: null, shortTp: null, red: null, yellow: null, purple: null, green: null };
         let editingTradeId = null;
+        let taiexRequestSeq = 0;
+        let taiexFetchedOnce = false;
+        let taiexInFlightPromise = null;
+        let taiexManualEdited = false;
+
+        const TAIEX_MARKET_API_URL =
+            'https://ptpxtwvrvpbmrrjkixrr.supabase.co/functions/v1/fetch-taiex-market';
 
         const modeStates = {
             stock: {
@@ -1915,7 +1922,108 @@ function lockAppForTesting() {
             }
         }
 
+        async function fetchTaiexMarketData({ silentIfAlreadyFetched = false, showToastOnSuccess = true } = {}) {
+            if (silentIfAlreadyFetched && (taiexFetchedOnce || taiexManualEdited)) {
+                return;
+            }
+
+            if (taiexInFlightPromise) {
+                return taiexInFlightPromise;
+            }
+
+            const reqSeq = ++taiexRequestSeq;
+            const origLabel = els.fetchBtnLabel.textContent;
+
+            if (activePage === 'stock') {
+                els.btnFetchPrevRange.disabled = true;
+                els.fetchBtnLabel.textContent = '抓取中...';
+                els.fetchStatusNote.textContent = '正在向伺服器取得加權指數（TAIEX）行情...';
+            }
+
+            const runPromise = (async () => {
+                try {
+                    const response = await fetch(TAIEX_MARKET_API_URL, {
+                        method: 'GET',
+                        cache: 'no-store'
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const data = await response.json();
+
+                    if (reqSeq !== taiexRequestSeq) {
+                        return;
+                    }
+
+                    const highNum = parseNumericValue(data?.high);
+                    const lowNum = parseNumericValue(data?.low);
+
+                    if (!data || data.ok !== true || isNaN(highNum) || isNaN(lowNum) || !(highNum > lowNum)) {
+                        if (activePage === 'stock') {
+                            els.fetchStatusNote.textContent = '目前無法取得加權指數行情資料（回傳狀態異常或高低點無效），原有輸入值已保留，請手動輸入。';
+                            if (!silentIfAlreadyFetched) {
+                                showToast('加權指數行情回傳異常，請直接手動輸入高低點');
+                            }
+                        }
+                        return;
+                    }
+
+                    if (silentIfAlreadyFetched && taiexManualEdited) {
+                        return;
+                    }
+
+                    const highStr = highNum.toFixed(2);
+                    const lowStr = lowNum.toFixed(2);
+                    const dataDateText = data.dataDate ? String(data.dataDate) : '';
+
+                    modeStates.stock.prevHigh = highStr;
+                    modeStates.stock.prevLow = lowStr;
+                    taiexFetchedOnce = true;
+                    if (!silentIfAlreadyFetched) {
+                        taiexManualEdited = false;
+                    }
+
+                    if (activePage === 'stock') {
+                        els.inputPrevHigh.value = highStr;
+                        els.inputPrevLow.value = lowStr;
+                        calculateAndRender();
+                        const datePart = dataDateText ? `行情日期：${dataDateText}` : '最新行情';
+                        els.fetchStatusNote.textContent = `已帶入加權指數（${datePart}）高 ${highStr} / 低 ${lowStr}，可手動修改或填入開盤點。`;
+                        if (showToastOnSuccess) {
+                            showToast(dataDateText ? `已帶入加權指數行情（${dataDateText}）` : '已帶入加權指數行情');
+                        }
+                    }
+                } catch (err) {
+                    if (reqSeq !== taiexRequestSeq) {
+                        return;
+                    }
+                    if (activePage === 'stock') {
+                        els.fetchStatusNote.textContent = '目前無法連線取得加權指數行情（網路或伺服器異常），原有輸入值已保留，請直接手動輸入。';
+                        if (!silentIfAlreadyFetched) {
+                            showToast('加權指數行情抓取失敗，請直接手動輸入高低點');
+                        }
+                    }
+                } finally {
+                    if (taiexInFlightPromise === runPromise) {
+                        taiexInFlightPromise = null;
+                    }
+                    if (activePage === 'stock') {
+                        els.btnFetchPrevRange.disabled = false;
+                        els.fetchBtnLabel.textContent = origLabel;
+                    }
+                }
+            })();
+
+            taiexInFlightPromise = runPromise;
+            return runPromise;
+        }
+
         async function fetchPreviousHighLow() {
+            if (activePage === 'stock') {
+                await fetchTaiexMarketData({ silentIfAlreadyFetched: false, showToastOnSuccess: true });
+                return;
+            }
+
             if (activePage === 'futures') {
                 const modeParam = activeSession === 'night' ? 'night' : 'day';
                 const sessionLabel = modeParam === 'night' ? 'TMF 夜盤' : 'TMF 日盤';
@@ -2420,6 +2528,7 @@ function lockAppForTesting() {
         function switchStrategyPage(page) {
             if (activePage === page) return;
             saveCurrentState();
+            taiexRequestSeq++;
             activePage = page;
             applyPageUI(page);
             loadStateToInputs(getCurrentStateKey());
@@ -2430,6 +2539,9 @@ function lockAppForTesting() {
                     ? '已切換至：期貨微台 (TMF)'
                     : '已切換至：個股當沖';
             showToast(toastText);
+            if (page === 'stock') {
+                fetchTaiexMarketData({ silentIfAlreadyFetched: true, showToastOnSuccess: false });
+            }
         }
 
         function applyFuturesSession(session, showNotice = true) {
@@ -3162,6 +3274,14 @@ function lockAppForTesting() {
 
             els.btnFetchPrevRange.addEventListener('click', fetchPreviousHighLow);
 
+            [els.inputPrevHigh, els.inputPrevLow].forEach(input => {
+                input.addEventListener('input', () => {
+                    if (activePage === 'stock') {
+                        taiexManualEdited = true;
+                    }
+                });
+            });
+
             const inputs = [els.inputStockSymbol, els.inputEquitySymbol, els.inputOpen, els.inputPrevHigh, els.inputPrevLow, els.inputContracts];
             inputs.forEach(input => {
                 input.addEventListener('input', calculateAndRender);
@@ -3406,6 +3526,9 @@ function lockAppForTesting() {
             loadStateToInputs('stock');
             initEvents();
             calculateAndRender();
+            if (activePage === 'stock') {
+                fetchTaiexMarketData({ silentIfAlreadyFetched: true, showToastOnSuccess: false });
+            }
         });
     </script>
 </body>
