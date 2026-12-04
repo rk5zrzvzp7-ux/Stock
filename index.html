@@ -3037,12 +3037,13 @@ function lockAppForTesting() {
             const stopDist = rawRange * k2;
             const tpDist = rawRange * k3;
             const totalStopFromEntry = breakoutDist + stopDist;
+            const actualProfitDist = tpDist - breakoutDist;
+            const rewardRatio = (totalStopFromEntry > 0 && actualProfitDist > 0)
+                ? (actualProfitDist / totalStopFromEntry).toFixed(2)
+                : '--';
+            const riskRewardText = rewardRatio !== '--' ? `1：${rewardRatio}` : '--';
 
             if (activePage === 'futures') {
-                const actualProfitDist = tpDist - breakoutDist;
-                const rewardRatio = (totalStopFromEntry > 0 && actualProfitDist > 0)
-                    ? (actualProfitDist / totalStopFromEntry).toFixed(2)
-                    : '--';
                 const maxLossNtd = Math.round(totalStopFromEntry * 10 * qty);
                 els.summaryTpDist.textContent = actualProfitDist > 0
                     ? `${Math.round(actualProfitDist).toLocaleString()} 點`
@@ -3050,20 +3051,20 @@ function lockAppForTesting() {
                 els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
                 els.summaryBreakoutDist.textContent = `+${Math.round(breakoutDist).toLocaleString()} 點`;
                 els.summaryStopDist.textContent = `±${Math.round(stopDist).toLocaleString()} 點`;
-                els.riskRewardRatio.textContent = rewardRatio !== '--' ? `1：${rewardRatio}` : '--';
+                els.riskRewardRatio.textContent = riskRewardText;
             } else if (activePage === 'equity') {
                 const maxLossNtd = Math.round(totalStopFromEntry * 1000 * qty);
                 els.summaryTpDist.textContent = `±${formatNumber(tpDist)} 元`;
                 els.summaryEffectiveRange.textContent = `-NT$ ${maxLossNtd.toLocaleString()}`;
                 els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)} 元`;
                 els.summaryStopDist.textContent = `±${formatNumber(stopDist)} 元`;
-                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${formatNumber(totalStopFromEntry)} 元` : '--';
+                els.riskRewardRatio.textContent = riskRewardText;
             } else {
                 els.summaryTpDist.textContent = `±${formatNumber(tpDist)}`;
                 els.summaryEffectiveRange.textContent = `${Math.round(totalStopFromEntry)} 點`;
                 els.summaryBreakoutDist.textContent = `+${formatNumber(breakoutDist)}`;
                 els.summaryStopDist.textContent = `±${formatNumber(stopDist)}`;
-                els.riskRewardRatio.textContent = totalStopFromEntry > 0 ? `${Math.round(totalStopFromEntry)} 點` : '--';
+                els.riskRewardRatio.textContent = riskRewardText;
             }
 
             const longTp = openPrice + tpDist;
