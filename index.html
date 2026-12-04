@@ -174,6 +174,9 @@ input[type="range"].range-track-k3:focus-visible {
                         <p class="text-[11px] text-amber-300/80 font-mono">DESIGNED BY VIVIAN • EDITION</p>
                     </div>
                 </div>
+                <span class="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-700 text-[10px] text-slate-400 font-medium">
+                    買斷授權版
+                </span>
             </div>
 
             <p class="text-xs text-slate-400 leading-relaxed">
@@ -187,7 +190,7 @@ input[type="range"].range-track-k3:focus-visible {
                     type="text"
                     autocomplete="off"
                     spellcheck="false"
-                    placeholder="例如：VIVIAN-2027-XXXX-XXXX"
+                    placeholder="例如：VIVIAN-XXXX-XXXXX"
                     onkeydown="if(event.key==='Enter') verifyLicenseKey()"
                     class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-sm sm:text-base font-mono uppercase tracking-wider text-white outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-600"
                 />
@@ -551,7 +554,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 </h2>
                                 <div id="presetButtons00631L" class="flex gap-1.5">
                                     <button type="button" data-label="穩健" data-k1="0.45" data-k2="0.20" data-k3="0.90" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition active:scale-95">
-                                        穩健 (0.45 / 0.20 / 0.90)
+                                        穩健 (0.45 / 0.20 /0.90)
                                     </button>
                                     <button type="button" data-label="積極" data-k1="0.35" data-k2="0.15" data-k3="0.75" class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-rose-300 border border-rose-500/30 transition active:scale-95">
                                         積極 (0.35 / 0.15 / 0.75)
@@ -585,7 +588,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div>
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label for="inputK1" class="text-xs font-medium text-slate-300">
-                                            突破係數 （紅線 / 綠線進場）
+                                            突破係數 k1（紅線 / 綠線進場）
                                         </label>
                                         <div class="flex items-center gap-1.5">
                                             <input type="number" id="inputK1" inputmode="decimal" step="0.01" min="0.1" max="1.0" value="0.45"
@@ -605,7 +608,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div>
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label for="inputK2" class="text-xs font-medium text-slate-300">
-                                            防守係數 （黃線 / 紫線停損）
+                                            防守係數 k2（黃線 / 紫線停損）
                                         </label>
                                         <div class="flex items-center gap-1.5">
                                             <input type="number" id="inputK2" inputmode="decimal" step="0.01" min="0.05" max="0.5" value="0.20"
@@ -625,7 +628,7 @@ input[type="range"].range-track-k3:focus-visible {
                                 <div>
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label for="inputK3" class="text-xs font-medium text-slate-300">
-                                            停利係數 （多 / 空停利目標）
+                                            停利係數 k3（多 / 空停利目標）
                                         </label>
                                         <div class="flex items-center gap-1.5">
                                             <input type="number" id="inputK3" inputmode="decimal" step="0.05" min="0.20" max="3.0" value="0.90"
@@ -982,26 +985,11 @@ input[type="range"].range-track-k3:focus-visible {
                                         </div>
                                     </div>
 
-                                    
-<div class="flex justify-end gap-2">
-    <button
-        type="button"
-        onclick="resetTrailingStopCalc()"
-        class="px-3.5 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 border border-slate-600/60 text-xs font-bold transition active:scale-95"
-    >
-        <i class="fa-solid fa-rotate-left mr-1"></i>
-        重置
-    </button>
-
-    <button
-        type="button"
-        onclick="applyTrailingStopSettlement()"
-        class="px-3.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 text-xs font-bold transition active:scale-95"
-    >
-        帶入移動停利結算
-    </button>
-</div>
-
+                                    <div class="flex justify-end">
+                                        <button type="button" onclick="applyTrailingStopSettlement()" class="px-3.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 text-xs font-bold transition active:scale-95">
+                                            帶入移動停利結算
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </section>
@@ -1366,9 +1354,7 @@ async function verifyLicenseKey() {
             server_error: '伺服器暫時發生錯誤，請稍後重試。'
         };
 
-
-// 改成這樣，就能直接看到伺服器回傳的原始資料：
-showError((messages[result.code] || '授權驗證失敗') + '｜詳情：' + JSON.stringify(result));
+        showError(messages[result.code] || '授權驗證失敗，請稍後重試。');
 
     } finally {
         if (button) {
@@ -2042,32 +2028,6 @@ function lockAppForTesting() {
                 label.textContent = '展開 ＋';
             }
         }
-
-
-function resetTrailingStopCalc() {
-    // 清空進場價與盤中極值
-    document.getElementById('tsEntryInput').value = '';
-    document.getElementById('tsExtremeInput').value = '';
-
-    // 恢復回吐比例預設值
-    document.getElementById('tsDrawbackInput').value = '30';
-
-    // 恢復做多方向
-    setTsDirection('long');
-
-    // 清除所有試算結果
-    document.getElementById('tsMaxProfitVal').textContent = '--';
-    document.getElementById('tsStopPriceVal').textContent = '--';
-    document.getElementById('tsLockedProfitVal').textContent = '--';
-
-    // 恢復提示文字
-    document.getElementById('tsSyncBadge').textContent =
-        '輸入進場價與盤中極值即可試算防守價';
-
-    showToast('移動停利已重置');
-}
-     
-
 
         function setTsDirection(dir) {
             tsDirection = dir;
@@ -3231,30 +3191,10 @@ function resetTrailingStopCalc() {
                 els.sliderK3.value = e.target.value;
                 calculateAndRender();
             });
-            const strategyShareNames = {
-    stock: '穩健',
-    futuresDay: '日盤',
-    futuresNight: '夜盤',
-    equity: '權值股'
-};
+
             document.querySelectorAll('.preset-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const label = btn.getAttribute('data-label');
-                    if (label === '日盤黃金') {
-    strategyShareNames.futuresDay = '日盤';
-} else if (label === '夜盤防洗盤') {
-    strategyShareNames.futuresNight = '夜盤';
-} else if (label === '高波收斂') {
-    strategyShareNames.futuresNight = '高波收斂';
-} else if (label === '權值穩健') {
-    strategyShareNames.equity = '權值股';
-} else if (label === '熱門強勢') {
-    strategyShareNames.equity = '熱門股';
-} else if (label === '穩健') {
-    strategyShareNames.stock = '穩健';
-} else if (label === '積極') {
-    strategyShareNames.stock = '積極';
-}
                     const k1 = btn.getAttribute('data-k1');
                     const k2 = btn.getAttribute('data-k2');
                     const k3 = btn.getAttribute('data-k3') || '0.90';
@@ -3322,84 +3262,58 @@ function resetTrailingStopCalc() {
                     return;
                 }
 
-                
-let summaryLines = [];
+                let summaryLines = [];
+                if (activePage === 'futures') {
+                    const sessionLabel = activeSession === 'day' ? '日盤 08:45–13:45' : '夜盤 15:00–05:00';
+                    const contracts = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+                    const closeRule = activeSession === 'day' ? '13:40 前日盤平倉' : '01:30–02:00 前平倉休息';
+                    summaryLines = [
+                        `【期貨微台策略 TMF｜${els.inputTradeDate.value || getTodayStr()}｜${sessionLabel}】`,
+                        `🎯 多單停利：${els.longTpVal.textContent}`,
+                        `🔴 紅線 (買進做多)：${els.redLineVal.textContent}`,
+                        `🟡 黃線 (空單停損)：${els.yellowLineVal.textContent}`,
+                        `⚪ 開盤基準軸：${openText}`,
+                        `🟣 紫線 (多單停損)：${els.purpleLineVal.textContent}`,
+                        `🟢 綠線 (放空做空)：${els.greenLineVal.textContent}`,
+                        `🎯 空單停利：${els.shortTpVal.textContent}`,
+                        `📊 口數：${contracts} 口 (10元/點)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
+                        `⏰ ${closeRule} (係數 k1=${els.inputK1.value} / k2=${els.inputK2.value} / k3=${els.inputK3.value})`
+                    ];
+                } else if (activePage === 'equity') {
+                    const sym = els.inputEquitySymbol.value.trim() || '個股當沖';
+                    const sheets = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+                    summaryLines = [
+                        `【個股當沖計算｜${sym}｜${els.inputTradeDate.value || getTodayStr()}】`,
+                        `🎯 多單停利：${els.longTpVal.textContent}`,
+                        `🔴 紅線 (現股買進做多)：${els.redLineVal.textContent}`,
+                        `🟡 黃線 (買進回補空單)：${els.yellowLineVal.textContent}`,
+                        `⚪ 個股開盤基準軸：${openText}`,
+                        `🟣 紫線 (賣出平倉多單)：${els.purpleLineVal.textContent}`,
+                        `🟢 綠線 (先賣後買放空)：${els.greenLineVal.textContent}`,
+                        `🎯 空單停利：${els.shortTpVal.textContent}`,
+                        `📊 張數：${sheets} 張 (${sheets * 1000}股)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
+                        `⏰ 13:25 前全數當沖沖銷 (係數 k1=${els.inputK1.value} / k2=${els.inputK2.value} / k3=${els.inputK3.value})`
+                    ];
+                } else {
+                    const etf = els.inputStockSymbol.value.trim() || '加權 ETF';
+                    const sheets = Math.max(1, parseInt(els.inputContracts.value, 10) || 1);
+                    summaryLines = [
+                        `【加權指計算｜${etf}｜${els.inputTradeDate.value || getTodayStr()}】`,
+                        `🎯 多單停利：${els.longTpVal.textContent}`,
+                        `🔴 紅線 (做多進場)：${els.redLineVal.textContent}`,
+                        `🟡 黃線 (空單防守)：${els.yellowLineVal.textContent}`,
+                        `⚪ 今日開盤基準軸：${openText}`,
+                        `🟣 紫線 (多單防守)：${els.purpleLineVal.textContent}`,
+                        `🟢 綠線 (做空進場)：${els.greenLineVal.textContent}`,
+                        `🎯 空單停利：${els.shortTpVal.textContent}`,
+                        `📊 ETF 張數：${sheets} 張 (${sheets * 1000}股)`,
+                        `⏰ 13:25 前全數當沖平倉／回補 (係數 k1=${els.inputK1.value} / k2=${els.inputK2.value} / k3=${els.inputK3.value})`
+                    ];
+                }
 
-if (activePage === 'futures') {
-    const sessionLabel = activeSession === 'day'
-        ? '日盤 08:45–13:45'
-        : '夜盤 15:00–05:00';
-
-    const contracts = Math.max(
-        1,
-        parseInt(els.inputContracts.value, 10) || 1
-    );
-
-    const closeRule = activeSession === 'day'
-        ? '13:40 前日盤平倉'
-        : '01:30–02:00 前平倉休息';
-
-    const strategyName = activeSession === 'day'
-        ? strategyShareNames.futuresDay
-        : strategyShareNames.futuresNight;
-
-    summaryLines = [
-        `【期貨微台策略 TMF｜${els.inputTradeDate.value || getTodayStr()}｜${sessionLabel}】`,
-        `🎯 多單停利：${els.longTpVal.textContent}`,
-        `🔴 紅線 (買進做多)：${els.redLineVal.textContent}`,
-        `🟡 黃線 (空單停損)：${els.yellowLineVal.textContent}`,
-        `⚪ 開盤基準軸：${openText}`,
-        `🟣 紫線 (多單停損)：${els.purpleLineVal.textContent}`,
-        `🟢 綠線 (放空做空)：${els.greenLineVal.textContent}`,
-        `🎯 空單停利：${els.shortTpVal.textContent}`,
-        `📊 口數：${contracts} 口 (10元/點)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
-        `⏰ ${closeRule}｜策略模式：${strategyName}`
-    ];
-
-} else if (activePage === 'equity') {
-    const sym = els.inputEquitySymbol.value.trim() || '個股當沖';
-    const sheets = Math.max(
-        1,
-        parseInt(els.inputContracts.value, 10) || 1
-    );
-
-    summaryLines = [
-        `【個股當沖計算｜${sym}｜${els.inputTradeDate.value || getTodayStr()}】`,
-        `🎯 多單停利：${els.longTpVal.textContent}`,
-        `🔴 紅線 (現股買進做多)：${els.redLineVal.textContent}`,
-        `🟡 黃線 (買進回補空單)：${els.yellowLineVal.textContent}`,
-        `⚪ 個股開盤基準軸：${openText}`,
-        `🟣 紫線 (賣出平倉多單)：${els.purpleLineVal.textContent}`,
-        `🟢 綠線 (先賣後買放空)：${els.greenLineVal.textContent}`,
-        `🎯 空單停利：${els.shortTpVal.textContent}`,
-        `📊 張數：${sheets} 張 (${sheets * 1000}股)｜預估最大停損：${els.summaryEffectiveRange.textContent}`,
-        `⏰ 13:25 前全數當沖沖銷｜策略模式：${strategyShareNames.equity}`
-    ];
-
-} else {
-    const etf = els.inputStockSymbol.value.trim() || '加權 ETF';
-    const sheets = Math.max(
-        1,
-        parseInt(els.inputContracts.value, 10) || 1
-    );
-
-    summaryLines = [
-        `【加權指計算｜${etf}｜${els.inputTradeDate.value || getTodayStr()}】`,
-        `🎯 多單停利：${els.longTpVal.textContent}`,
-        `🔴 紅線 (做多進場)：${els.redLineVal.textContent}`,
-        `🟡 黃線 (空單防守)：${els.yellowLineVal.textContent}`,
-        `⚪ 今日開盤基準軸：${openText}`,
-        `🟣 紫線 (多單防守)：${els.purpleLineVal.textContent}`,
-        `🟢 綠線 (做空進場)：${els.greenLineVal.textContent}`,
-        `🎯 空單停利：${els.shortTpVal.textContent}`,
-        `📊 ETF 張數：${sheets} 張 (${sheets * 1000}股)`,
-        `⏰ 13:25 前全數當沖平倉/回補｜策略模式：${strategyShareNames.stock}`
-    ];
-}
-
-copyTextToClipboard(summaryLines.join('\n'), '已複製！');
+                copyTextToClipboard(summaryLines.join('\n'), '已複製！');
             });
-
+        }
 
 
 window.addEventListener('DOMContentLoaded', async () => {
